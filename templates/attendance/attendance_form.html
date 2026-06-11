@@ -1,0 +1,163 @@
+{% extends 'base.html' %}
+{% load i18n %}
+
+{% block title %}{{ title }} - HRMS{% endblock %}
+
+{% block content %}
+<div class="row mb-4">
+    <div class="col-12">
+        <h2 class="{% if LANGUAGE_CODE == 'ar' %}text-end{% else %}text-start{% endif %}">
+            {{ title }}
+        </h2>
+    </div>
+</div>
+
+<div class="card">
+    <div class="card-body">
+        <form method="post" class="row g-3">
+            {% csrf_token %}
+            {% if form.errors %}
+            <div class="col-12">
+                <div class="alert alert-danger">
+                    <ul class="mb-0">
+                        {% for field, errors in form.errors.items %}
+                            {% for error in errors %}
+                                <li>
+                                    {% if field != '__all__' %}{{ field|capfirst }}: {% endif %}
+                                    {{ error }}
+                                </li>
+                            {% endfor %}
+                        {% endfor %}
+                    </ul>
+                </div>
+            </div>
+            {% endif %}
+
+            <!-- Attendance Information -->
+            <div class="col-12">
+                <h5 class="border-bottom pb-2 mb-3">
+                    <i class="fas fa-calendar-check me-2"></i>
+                    {% if LANGUAGE_CODE == 'ar' %}
+                        معلومات الحضور
+                    {% else %}
+                        {% trans "Attendance Information" %}
+                    {% endif %}
+                </h5>
+            </div>
+
+            <div class="col-md-4 mb-3">
+                <label class="form-label">{% trans "Employee" %} *</label>
+                {{ form.employee }}
+            </div>
+            <div class="col-md-4 mb-3">
+                <label class="form-label">{% trans "Timing Schedule" %} *</label>
+                {{ form.timing_schedule }}
+                <input type="hidden" id="id_timing_schedule_hidden" name="timing_schedule" value="{{ form.instance.timing_schedule_id|default:'' }}">
+            </div>
+            <div class="col-md-4 mb-3">
+                <label class="form-label">{% if LANGUAGE_CODE == 'ar' %}التاريخ{% else %}{% trans "Date" %}{% endif %} *</label>
+                {{ form.date }}
+            </div>
+
+            <!-- Duty Times -->
+            <div class="col-12 mt-4">
+                <h5 class="border-bottom pb-2 mb-3">
+                    <i class="fas fa-clock me-2"></i>
+                    {% if LANGUAGE_CODE == 'ar' %}
+                        أوقات الدوام
+                    {% else %}
+                        {% trans "Duty Times" %}
+                    {% endif %}
+                </h5>
+            </div>
+
+            <div class="col-md-6 mb-3">
+                <label class="form-label">{% if LANGUAGE_CODE == 'ar' %}وقت الدخول الأول{% else %}{% trans "First Duty Check In" %}{% endif %}</label>
+                {{ form.check_in_first }}
+            </div>
+            <div class="col-md-6 mb-3">
+                <label class="form-label">{% if LANGUAGE_CODE == 'ar' %}وقت الخروج الأول{% else %}{% trans "First Duty Check Out" %}{% endif %}</label>
+                {{ form.check_out_first }}
+            </div>
+            <div class="col-md-6 mb-3">
+                <label class="form-label">{% if LANGUAGE_CODE == 'ar' %}وقت الدخول الثاني{% else %}{% trans "Second Duty Check In" %}{% endif %}</label>
+                {{ form.check_in_second }}
+            </div>
+            <div class="col-md-6 mb-3">
+                <label class="form-label">{% if LANGUAGE_CODE == 'ar' %}وقت الخروج الثاني{% else %}{% trans "Second Duty Check Out" %}{% endif %}</label>
+                {{ form.check_out_second }}
+            </div>
+
+            <div class="col-md-4 mb-3">
+                <label class="form-label">{% if LANGUAGE_CODE == 'ar' %}الحالة{% else %}{% trans "Status" %}{% endif %}</label>
+                {{ form.status }}
+            </div>
+            <div class="col-md-8 mb-3">
+                <label class="form-label">{% if LANGUAGE_CODE == 'ar' %}ملاحظات{% else %}{% trans "Notes" %}{% endif %}</label>
+                {{ form.notes }}
+            </div>
+
+            <!-- Submit Buttons -->
+            <div class="col-12 mt-4">
+                <div class="d-flex justify-content-end gap-2">
+                    <a href="{% url 'attendance:attendance_list' %}" class="btn btn-secondary">
+                        <i class="fas fa-times me-2"></i>
+                        {% trans "Cancel" %}
+                    </a>
+                    <button type="submit" class="btn btn-primary">
+                        <i class="fas fa-save me-2"></i>
+                        {% trans "Save" %}
+                    </button>
+                </div>
+            </div>
+        </form>
+    </div>
+</div>
+
+<script>
+    document.addEventListener('DOMContentLoaded', function() {
+        const employeeSelect = document.querySelector('select[name="employee"]');
+        const scheduleSelect = document.querySelector('select[name="timing_schedule"]');
+        const hiddenSchedule = document.getElementById('id_timing_schedule_hidden');
+
+        if (!employeeSelect || !scheduleSelect || !hiddenSchedule) {
+            return;
+        }
+
+        const employeeTimingMap = {
+            {% for emp in form.fields.employee.queryset %}
+            "{{ emp.pk }}": {
+                id: "{{ emp.timing_schedule_id|default:'' }}",
+                label: "{% if LANGUAGE_CODE == 'ar' %}{{ emp.timing_schedule.name_ar|default:''|escapejs }}{% else %}{{ emp.timing_schedule.name_en|default:''|escapejs }}{% endif %}"
+            }{% if not forloop.last %},{% endif %}
+            {% endfor %}
+        };
+
+        function setTimingScheduleForEmployee() {
+            const employeeId = employeeSelect.value;
+            const schedule = employeeTimingMap[employeeId];
+
+            scheduleSelect.innerHTML = '';
+
+            if (schedule && schedule.id) {
+                const option = document.createElement('option');
+                option.value = schedule.id;
+                option.text = schedule.label || '';
+                option.selected = true;
+                scheduleSelect.appendChild(option);
+                hiddenSchedule.value = schedule.id;
+            } else {
+                const option = document.createElement('option');
+                option.value = '';
+                option.text = "{% trans "No Schedule" %}";
+                option.selected = true;
+                scheduleSelect.appendChild(option);
+                hiddenSchedule.value = '';
+            }
+        }
+
+        employeeSelect.addEventListener('change', setTimingScheduleForEmployee);
+        setTimingScheduleForEmployee();
+    });
+</script>
+{% endblock %}

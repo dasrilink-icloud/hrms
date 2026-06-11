@@ -1,0 +1,64 @@
+{% extends 'base.html' %}
+{% load i18n %}
+
+{% block title %}{{ title }} - HRMS{% endblock %}
+
+{% block content %}
+<div class="row mb-4">
+    <div class="col-12">
+        <h2 class="{% if LANGUAGE_CODE == 'ar' %}text-end{% else %}text-start{% endif %}">
+            {% if LANGUAGE_CODE == 'ar' %}مستندات المركبات قريبة الانتهاء{% else %}{% trans "Expiring Vehicle Documents" %}{% endif %}
+        </h2>
+    </div>
+</div>
+
+<div class="row">
+    <div class="col-12">
+        <div class="card">
+            <div class="card-header">
+                <h5 class="mb-0">{% if LANGUAGE_CODE == 'ar' %}المستندات المنتهية أو قريبة الانتهاء{% else %}{% trans "Documents Expiring Soon or Already Expired" %}{% endif %}</h5>
+            </div>
+            <div class="card-body">
+                <div class="table-responsive">
+                    <table class="table table-hover">
+                        <thead>
+                            <tr>
+                                <th>{% if LANGUAGE_CODE == 'ar' %}رقم اللوحة{% else %}{% trans "Plate Number" %}{% endif %}</th>
+                                <th>{% if LANGUAGE_CODE == 'ar' %}المركبة{% else %}{% trans "Vehicle" %}{% endif %}</th>
+                                <th>{% if LANGUAGE_CODE == 'ar' %}نوع المستند{% else %}{% trans "Document Type" %}{% endif %}</th>
+                                <th>{% if LANGUAGE_CODE == 'ar' %}تاريخ الانتهاء{% else %}{% trans "Expiry Date" %}{% endif %}</th>
+                                <th>{% if LANGUAGE_CODE == 'ar' %}ملاحظات{% else %}{% trans "Remarks" %}{% endif %}</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {% for item in expiring_documents %}
+                            <tr class="{% if item.is_expiring_soon %}table-danger{% endif %}">
+                                <td>{{ item.vehicle.plate_number }}</td>
+                                <td>{{ item.vehicle.maker }} {{ item.vehicle.model }}</td>
+                                <td>{{ item.document_type }}</td>
+                                <td class="{% if item.days_left <= 0 %}text-danger{% endif %}">
+                                    {{ item.expiry_date|date:"d/m/Y" }}
+                                </td>
+                                <td>
+                                    {% if item.days_left < 0 %}
+                                        {% if LANGUAGE_CODE == 'ar' %}منتهية منذ {{ item.elapsed_days }} أيام{% else %}{% trans "Expired" %} {{ item.elapsed_days }} {% trans "days" %}{% endif %}
+                                    {% else %}
+                                        {% if LANGUAGE_CODE == 'ar' %}باقي {{ item.days_left }} أيام{% else %} {{ item.days_left }} {% trans "days left" %}{% endif %}
+                                    {% endif %}
+                                </td>
+                            </tr>
+                            {% empty %}
+                            <tr>
+                                <td colspan="5" class="text-center text-muted">
+                                    {% trans "No expiring vehicle documents" %}
+                                </td>
+                            </tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

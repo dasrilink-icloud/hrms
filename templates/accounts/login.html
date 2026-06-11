@@ -1,0 +1,274 @@
+{% load i18n static %}
+{% get_current_language as LANGUAGE_CODE %}
+{% get_language_info for LANGUAGE_CODE as lang_info %}
+
+<!DOCTYPE html>
+<html lang="{{ LANGUAGE_CODE }}" dir="{% if LANGUAGE_CODE == 'ar' %}rtl{% else %}ltr{% endif %}">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>{% trans "HRMS Login" %}</title>
+    
+    <!-- Bootstrap CSS -->
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+    {% if LANGUAGE_CODE == 'ar' %}
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.rtl.min.css" rel="stylesheet">
+    {% endif %}
+    
+    <!-- Font Awesome -->
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css" rel="stylesheet">
+    
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+        
+        body {
+            background: linear-gradient(135deg, #4942a1 0%, #2b795b 100%);
+            font-family: {% if LANGUAGE_CODE == 'ar' %}'Tahoma', 'Arial', sans-serif{% else %}'Segoe UI', 'Arial', sans-serif{% endif %};
+            min-height: 100vh;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            padding: 20px;
+        }
+        
+        .login-container {
+            background: white;
+            border-radius: 15px;
+            box-shadow: 0 10px 40px rgba(0, 0, 0, 0.2);
+            max-width: 450px;
+            width: 100%;
+            padding: 50px 40px;
+        }
+        
+        .login-header {
+            text-align: center;
+            margin-bottom: 40px;
+        }
+        
+        .login-header .logo {
+            display: inline-flex;
+            justify-content: center;
+            margin-bottom: 15px;
+        }
+        
+        .login-header .logo-img {
+            width: 72px;
+            height: 72px;
+            object-fit: contain;
+        }
+        
+        .login-header h1 {
+            font-size: 28px;
+            font-weight: 700;
+            color: #333;
+            margin-bottom: 10px;
+        }
+        
+        .login-header .subtitle {
+            color: #666;
+            font-size: 14px;
+            margin-bottom: 20px;
+        }
+        
+        .language-selector {
+            text-align: center;
+            margin-bottom: 30px;
+        }
+        
+        .language-selector .btn {
+            padding: 6px 15px;
+            font-size: 12px;
+            font-weight: 600;
+            border-radius: 20px;
+            margin: 0 3px;
+        }
+        
+        .language-selector .btn.active {
+            background-color: #667eea;
+            color: white;
+            border-color: #667eea;
+        }
+        
+        .form-group {
+            margin-bottom: 20px;
+        }
+        
+        .form-group label {
+            display: block;
+            margin-bottom: 8px;
+            color: #333;
+            font-weight: 600;
+            font-size: 14px;
+        }
+        
+        .form-group input {
+            width: 100%;
+            padding: 12px 15px;
+            border: 2px solid #e0e0e0;
+            border-radius: 8px;
+            font-size: 14px;
+            transition: border-color 0.3s ease;
+        }
+        
+        .form-group input:focus {
+            outline: none;
+            border-color: #667eea;
+            box-shadow: 0 0 0 3px rgba(102, 126, 234, 0.1);
+        }
+        
+        .login-button {
+            width: 100%;
+            padding: 12px;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            border: none;
+            border-radius: 8px;
+            font-size: 16px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: transform 0.2s ease, box-shadow 0.2s ease;
+            margin-top: 10px;
+        }
+        
+        .login-button:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 8px 20px rgba(102, 126, 234, 0.3);
+        }
+        
+        .login-button:active {
+            transform: translateY(0);
+        }
+        
+        .messages {
+            margin-bottom: 20px;
+        }
+        
+        .alert {
+            border-radius: 8px;
+            border: none;
+        }
+        
+        .alert-error, .alert-danger {
+            background-color: #fee;
+            color: #c33;
+            padding: 12px 15px;
+        }
+        
+        .alert-success {
+            background-color: #efe;
+            color: #3c3;
+            padding: 12px 15px;
+        }
+        
+        .login-footer {
+            text-align: center;
+            margin-top: 20px;
+            color: #999;
+            font-size: 12px;
+        }
+        
+        @media (max-width: 768px) {
+            .login-container {
+                padding: 35px 25px;
+            }
+            
+            .login-header h1 {
+                font-size: 24px;
+            }
+            
+            .login-header .logo {
+                font-size: 2.5rem;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="login-container">
+        <!-- Login Header -->
+        <div class="login-header">
+            <div class="logo">
+                <img src="{% static 'logo.svg' %}" alt="HRMS logo" class="logo-img" />
+            </div>
+            <h1>{% trans "HRMS" %}</h1>
+            <p class="subtitle">{% trans "Human Resource Management System" %}</p>
+        </div>
+        
+        <!-- Language Selector -->
+        <div class="language-selector">
+            <form method="post" action="{% url 'set_language' %}" style="display: inline;">
+                {% csrf_token %}
+                <input type="hidden" name="next" value="{% url 'accounts:login' %}">
+                <button type="submit" name="language" value="en" 
+                        class="btn btn-sm {% if LANGUAGE_CODE == 'en' %}active{% else %}btn-outline-primary{% endif %}">
+                    <i class="fas fa-language"></i> EN
+                </button>
+                <button type="submit" name="language" value="ar" 
+                        class="btn btn-sm {% if LANGUAGE_CODE == 'ar' %}active{% else %}btn-outline-primary{% endif %}">
+                    <i class="fas fa-language"></i> AR
+                </button>
+            </form>
+        </div>
+        
+        <!-- Messages -->
+        {% if messages %}
+        <div class="messages">
+            {% for message in messages %}
+            <div class="alert alert-{{ message.tags }}">
+                {{ message }}
+            </div>
+            {% endfor %}
+        </div>
+        {% endif %}
+        
+        <!-- Login Form -->
+        <form method="post" action="{% url 'accounts:login' %}" novalidate>
+            {% csrf_token %}
+            
+            <div class="form-group">
+                <label for="username">
+                    <i class="fas fa-user"></i> {% trans "Username" %}
+                </label>
+                <input 
+                    type="text" 
+                    id="username" 
+                    name="username" 
+                    required
+                    autofocus
+                    placeholder="{% trans 'Enter your username' %}"
+                    autocomplete="username"
+                />
+            </div>
+            
+            <div class="form-group">
+                <label for="password">
+                    <i class="fas fa-lock"></i> {% trans "Password" %}
+                </label>
+                <input 
+                    type="password" 
+                    id="password" 
+                    name="password" 
+                    required
+                    placeholder="{% trans 'Enter your password' %}"
+                    autocomplete="current-password"
+                />
+            </div>
+            
+            <button type="submit" class="login-button">
+                <i class="fas fa-sign-in-alt"></i> {% trans "Sign In" %}
+            </button>
+        </form>
+        
+        <!-- Footer -->
+        <div class="login-footer">
+            <p>© 2026 HRMS. {% trans "All rights reserved." %}</p>
+        </div>
+    </div>
+    
+    <!-- Bootstrap JS -->
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
+</body>
+</html>

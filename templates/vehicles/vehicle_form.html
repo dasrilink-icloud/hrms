@@ -1,0 +1,168 @@
+{% extends 'base.html' %}
+{% load i18n %}
+
+{% block title %}{{ title }} - HRMS{% endblock %}
+
+{% block content %}
+<div class="row mb-4">
+    <div class="col-12">
+        <h2 class="{% if LANGUAGE_CODE == 'ar' %}text-end{% else %}text-start{% endif %}">
+            {{ title }}
+        </h2>
+    </div>
+</div>
+
+<div class="card">
+    <div class="card-body">
+        <form method="post" class="row g-3">
+            {% csrf_token %}
+            
+            {% if form.errors %}
+            <div class="col-12">
+                <div class="alert alert-danger">
+                    <ul class="mb-0">
+                        {% for field, errors in form.errors.items %}
+                            {% for error in errors %}
+                                <li>
+                                    {% if field != '__all__' %}{{ field|capfirst }}: {% endif %}
+                                    {{ error }}
+                                </li>
+                            {% endfor %}
+                        {% endfor %}
+                    </ul>
+                </div>
+            </div>
+            {% endif %}
+            
+            <div class="col-md-4 mb-1">
+                <label class="form-label">{% trans "Owner ID Number" %} *</label>
+                <input type="text" name="owner_id_number" class="form-control" 
+                       value="{{ form.owner_id_number.value|default:'' }}" required>
+            </div>
+            <div class="col-md-4 mb-1">
+                <label class="form-label">{% trans "Plate Number" %} *</label>
+                <input type="text" name="plate_number" class="form-control" 
+                       value="{{ form.plate_number.value|default:'' }}" required>
+            </div>
+            <div class="col-md-4 mb-1">
+                <label class="form-label">{% trans "Sequence Number" %} *</label>
+                <input type="text" name="sequence_number" class="form-control" 
+                       value="{{ form.sequence_number.value|default:'' }}" required>
+            </div>            
+            <div class="col-md-3 mb-1">
+                <label class="form-label">{% trans "Maker" %} *</label>
+                <select name="maker" class="form-select" required>
+                    <option value="">{% trans "Select" %}</option>
+                    {% for code, name in form.fields.maker.choices %}
+                    <option value="{{ code }}" {% if form.maker.value == code %}selected{% endif %}>
+                        {{ name }}
+                    </option>
+                    {% endfor %}
+                </select>
+            </div>
+            <div class="col-md-3 mb-1">
+                <label class="form-label">{% trans "Model" %} *</label>
+                <input type="text" name="model" class="form-control" 
+                       value="{{ form.model.value|default:'' }}" required>
+            </div>
+            <div class="col-md-3 mb-1">
+                <label class="form-label">{% trans "Vehicle Type" %} *</label>
+                <select name="vehicle_type" class="form-select" required>
+                    <option value="">{% trans "Select" %}</option>
+                    {% for code, name in form.fields.vehicle_type.choices %}
+                    <option value="{{ code }}" {% if form.vehicle_type.value == code %}selected{% endif %}>
+                        {{ name }}
+                    </option>
+                    {% endfor %}
+                </select>
+            </div>
+            <div class="col-md-3 mb-1">
+                <label class="form-label">{% trans "Color" %} *</label>
+                <input type="text" name="color" class="form-control" 
+                       value="{{ form.color.value|default:'' }}" required>
+            </div>
+            
+            <div class="col-md-4 mb-1">
+                <label class="form-label">{% trans "Insurance Expiry" %} *</label>
+                {{ form.insurance_expiry }}
+            </div>
+            <div class="col-md-4 mb-1">
+                <label class="form-label">{% trans "Inspection Expiry" %} *</label>
+                {{ form.inspection_expiry }}
+            </div>
+            <div class="col-md-4 mb-1">
+                <label class="form-label">{% trans "Registration Expiry" %} *</label>
+                {{ form.registration_expiry }}
+            </div>
+            
+            <div class="col-12 mb-1">
+                <label class="form-label">{% trans "Notes" %}</label>
+                <textarea name="notes" class="form-control" rows="2">{{ form.notes.value|default:'' }}</textarea>
+            </div>
+            
+            <div class="col-md-4 mb-1">
+                <label class="form-label">{% trans "Status" %}</label>
+                {{ form.status }}
+                {% if form.status.errors %}
+                <div class="invalid-feedback d-block">
+                    {{ form.status.errors.as_text|striptags }}
+                </div>
+                {% endif %}
+            </div>
+            
+            {% if form.instance.pk and form.instance.assigned_employee and form.instance.assigned_employee.vehicle_assignment_date %}
+            <div class="col-md-4 mb-1">
+                <label class="form-label">{% if LANGUAGE_CODE == 'ar' %}تاريخ التخصيص{% else %}{% trans "Assignment Date" %}{% endif %}</label>
+                <input type="text" class="form-control" value="{{ form.instance.assigned_employee.vehicle_assignment_date|date:'d/m/Y' }}" disabled>
+            </div>
+            {% endif %}
+            
+            <div class="col-12 mt-4">
+                <button type="submit" class="btn btn-primary">
+                    <i class="fas fa-save me-2"></i>
+                    {% trans "Save" %}
+                </button>
+                <a href="{% url 'vehicles:vehicle_list' %}" class="btn btn-secondary">
+                    <i class="fas fa-times me-2"></i>
+                    {% trans "Cancel" %}
+                </a>
+            </div>
+        </form>
+    </div>
+</div>
+
+<script>
+    // Disable employees without driving license in the status dropdown
+    document.addEventListener('DOMContentLoaded', function() {
+        const statusSelect = document.querySelector('select[name="status"]');
+        if (statusSelect) {
+            // Get all options and check which employees don't have driving license
+            const options = Array.from(statusSelect.options);
+            
+            options.forEach(option => {
+                // Skip the 'available' option
+                if (option.value === 'available') return;
+                
+                // Fetch employee details to check driving license
+                const employeeId = option.value;
+                if (employeeId) {
+                    fetch(`{% url 'employees:check_driving_license' 0 %}`.replace('0', employeeId), {
+                        method: 'GET',
+                        headers: {
+                            'Content-Type': 'application/json',
+                        }
+                    })
+                    .then(response => response.json())
+                    .then(data => {
+                        if (!data.has_driving_licence) {
+                            option.disabled = true;
+                            option.text += ' [{% trans "No Driving License" %}]';
+                        }
+                    })
+                    .catch(err => console.error('Error checking driving license:', err));
+                }
+            });
+        }
+    });
+</script>
+{% endblock %}

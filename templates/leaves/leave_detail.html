@@ -1,0 +1,170 @@
+{% extends 'base.html' %}
+{% load i18n static %}
+
+{% block title %}{% if LANGUAGE_CODE == 'ar' %}تفاصيل الطلب{% else %}{% trans "Request Detail" %}{% endif %} - HRMS{% endblock %}
+
+{% block extra_css %}
+<style>
+.no-print { display: inline-block; }
+.print-logo { display: none; }
+@media print {
+    .print-logo { display: block !important; text-align: center; margin-bottom: 18px; }
+    .print-logo img { width: 80px; height: auto; display: block; margin: 0 auto 8px; }
+    .print-title { font-size: 1rem; font-weight: 700; margin-bottom: 2px; }
+    .print-subtitle { font-size: 0.9rem; color: #444; }
+    body, .container-fluid, .row, .card, .card-body, .card-header { background: #fff !important; color: #000 !important; }
+    .btn-toolbar, .btn, .no-print, .sidebar, .navbar, .breadcrumb, .pagination, .modal, .dropdown, .form-control, .alert { display: none !important; }
+    .card { box-shadow: none !important; border: 1px solid #333 !important; }
+    .card-header { background: transparent !important; border-bottom: 1px solid #ccc; }
+    .text-muted { color: #444 !important; }
+    .report-title { font-size: 1.05rem; font-weight: 700; margin-bottom: 0.5rem; }
+    .report-section { page-break-inside: avoid; }
+    .no-print { display: none !important; }
+}
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="print-logo">
+    <img src="{% static 'logo.svg' %}" alt="HRMS logo">
+</div>
+<div class="d-flex align-items-start justify-content-between mb-4">
+    <div>
+        <h2 class="mb-1 {% if LANGUAGE_CODE == 'ar' %}text-end{% else %}text-start{% endif %}">{% if LANGUAGE_CODE == 'ar' %}تفاصيل الطلب{% else %}{% trans "Request Detail" %}{% endif %}</h2>
+        <small class="text-muted">{% if LANGUAGE_CODE == 'ar' %}عرض تفصيلي للطلب المحدد{% else %}{% trans "Detailed view of the selected request" %}{% endif %}</small>
+    </div>
+    <div class="btn-toolbar">
+        <div class="btn-group me-2" role="group">
+            <a href="{% url 'leaves:leave_edit' leave.pk %}" class="btn btn-outline-secondary no-print">
+                <i class="fas fa-edit me-1"></i> {% if LANGUAGE_CODE == 'ar' %}تعديل{% else %}{% trans "Edit" %}{% endif %}
+            </a>
+            <a href="{% url 'leaves:leave_list' %}" class="btn btn-outline-primary no-print">
+                <i class="fas fa-list me-1"></i> {% if LANGUAGE_CODE == 'ar' %}العودة إلى القائمة{% else %}{% trans "Back to list" %}{% endif %}
+            </a>
+            <button type="button" class="btn btn-primary no-print" onclick="window.print()">
+                <i class="fas fa-print me-1"></i> {% if LANGUAGE_CODE == 'ar' %}طباعة{% else %}{% trans "Print" %}{% endif %}
+            </button>
+        </div>
+    </div>
+</div>
+
+<div class="card mb-4 shadow-sm">
+    <div class="card-header d-flex align-items-center justify-content-between">
+        <div class="d-flex align-items-center gap-3">
+            {% if leave.employee.employee_photo %}
+                <img src="{{ leave.employee.employee_photo.url }}" alt="avatar" width="64" height="64" class="rounded-circle border">
+            {% endif %}
+            <div>
+                <div class="fw-bold">{{ leave.employee.full_name }} <small class="text-muted">({{ leave.employee.employee_id }})</small></div>
+                <div class="text-muted small">{{ leave.employee.department.get_name }}{% if leave.employee.job_title %} • {{ leave.employee.job_title.get_name }}{% endif %}</div>
+            </div>
+        </div>
+        <!-- This part of the code is displaying badges for the leave type and status of a request. -->
+        <div class="text-end">
+            <span class="badge {% if leave.status == 'approved' %}bg-success{% elif leave.status == 'rejected' %}bg-danger{% else %}bg-warning text-dark{% endif %}">{% if LANGUAGE_CODE == 'ar' %}{{ leave.status_display_ar }}{% else %}{{ leave.get_status_display }}{% endif %}</span>
+        </div>
+    </div>
+    <div class="card-body">
+        <div class="row gy-3">
+            <div class="col-12 col-sm-6 col-md-3">
+                <div class="mb-1 text-muted small">{% if LANGUAGE_CODE == 'ar' %}نوع الطلب{% else %}{% trans "Request Type" %}{% endif %}</div>
+                <div class="fw-semibold">{% if LANGUAGE_CODE == 'ar' %}{{ leave.leave_type_display_ar }}{% else %}{{ leave.get_leave_type_display }}{% endif %}</div>
+            </div>
+            {% if leave.leave_type != 'iternity' %}
+            <div class="col-12 col-sm-6 col-md-3">
+                <div class="mb-1 text-muted small">{% if LANGUAGE_CODE == 'ar' %}الفترة{% else %}{% trans "Period" %}{% endif %}</div>
+                <div class="fw-semibold">{{ leave.start_date|date:"d/m/Y" }} — {{ leave.end_date|date:"d/m/Y" }}</div>
+            </div>
+            <div class="col-12 col-sm-6 col-md-3">
+                <div class="mb-1 text-muted small">{% if LANGUAGE_CODE == 'ar' %}المدة{% else %}{% trans "Duration" %}{% endif %}</div>
+                <div class="fw-semibold">{{ leave.duration }}</div>
+            </div>
+            {% endif %}
+
+            <div class="col-12 col-sm-6 col-md-3{% if leave.leave_type == 'iternity' %} offset-md-3{% endif %}">
+                <div class="mb-1 text-muted small">{% if LANGUAGE_CODE == 'ar' %}تاريخ التقديم{% else %}{% trans "Applied On" %}{% endif %}</div>
+                <div>{{ leave.applied_on|date:"d/m/Y" }}</div>
+            </div>
+            <div class="col-12">
+                <div class="mb-1 text-muted small">{% if LANGUAGE_CODE == 'ar' %}السبب{% else %}{% trans "Reason" %}{% endif %}</div>
+                <div class="border rounded p-3 bg-light">{{ leave.reason|linebreaksbr }}</div>
+            </div>
+
+            <div class="col-12 col-sm-6 col-lg-4">
+                <div class="mb-1 text-muted small">{% if LANGUAGE_CODE == 'ar' %}الموافقة الأولى{% else %}{% trans "First Approval" %}{% endif %}</div>
+                <div>{{ leave.first_approval|default:'-' }}</div>
+            </div>
+
+            <div class="col-12 col-sm-6 col-lg-4">
+                <div class="mb-1 text-muted small">{% if LANGUAGE_CODE == 'ar' %}الموافقة النهائية{% else %}{% trans "Final Approval" %}{% endif %}</div>
+                <div>{% if leave.final_approval %}{% if leave.final_approval.employee_id %}{{ leave.final_approval.employee_id }} - {% endif %}{{ leave.final_approval.full_name }}{% else %}-{% endif %}</div>
+            </div>
+
+            <div class="col-12 col-sm-6 col-lg-4">
+                <div class="mb-1 text-muted small">{% if LANGUAGE_CODE == 'ar' %}تمت الموافقة{% else %}{% trans "Approved On" %}{% endif %}</div>
+                <div>{% if leave.approved_on %}{{ leave.approved_on|date:"d/m/Y" }}{% else %}-{% endif %}</div>
+            </div>
+
+            {% if leave.attachment %}
+            <div class="col-12">
+                <div class="mb-1 text-muted small">{% if LANGUAGE_CODE == 'ar' %}المرفق{% else %}{% trans "Attachment" %}{% endif %}</div>
+                <a href="{{ leave.attachment.url }}" class="btn btn-sm btn-outline-primary" target="_blank">
+                    <i class="fas fa-download me-1"></i> {% if LANGUAGE_CODE == 'ar' %}تحميل{% else %}{% trans "Download" %}{% endif %}
+                </a>
+            </div>
+            {% endif %}
+        </div>
+    </div>
+</div>
+
+{% if last_request %}
+<div class="card mb-4 shadow-sm report-section">
+    <div class="card-header">
+        <strong>{% if LANGUAGE_CODE == 'ar' %}تفاصيل الطلب السابق{% else %}{% trans "Last Request Detail" %}{% endif %}</strong>
+    </div>
+    <div class="card-body">
+        <div class="row gy-3">
+            <div class="col-12 col-sm-6 col-md-3">
+                <div class="mb-1 text-muted small">{% if LANGUAGE_CODE == 'ar' %}نوع الطلب{% else %}{% trans "Request Type" %}{% endif %}</div>
+                <div class="fw-semibold">{% if LANGUAGE_CODE == 'ar' %}{{ last_request.leave_type_display_ar }}{% else %}{{ last_request.get_leave_type_display }}{% endif %}</div>
+            </div>
+            {% if last_request.leave_type != 'iternity' %}
+            <div class="col-12 col-sm-6 col-md-3">
+                <div class="mb-1 text-muted small">{% if LANGUAGE_CODE == 'ar' %}الفترة{% else %}{% trans "Period" %}{% endif %}</div>
+                <div class="fw-semibold">{{ last_request.start_date|date:"d/m/Y" }} — {{ last_request.end_date|date:"d/m/Y" }}</div>
+            </div>
+            <div class="col-12 col-sm-6 col-md-3">
+                <div class="mb-1 text-muted small">{% if LANGUAGE_CODE == 'ar' %}المدة{% else %}{% trans "Duration" %}{% endif %}</div>
+                <div class="fw-semibold">{{ last_request.duration }}</div>
+            </div>
+            {% endif %}
+            <div class="col-12 col-sm-6 col-md-3{% if last_request.leave_type == 'iternity' %} offset-md-3{% endif %}">
+                <div class="mb-1 text-muted small">{% if LANGUAGE_CODE == 'ar' %}تاريخ التقديم{% else %}{% trans "Applied On" %}{% endif %}</div>
+                <div>{{ last_request.applied_on|date:"d/m/Y" }}</div>
+            </div>
+            <div class="col-12 col-sm-6 col-md-3">
+                <div class="mb-1 text-muted small">{% if LANGUAGE_CODE == 'ar' %}إجازة مدفوعة{% else %}{% trans "Paid Leave" %}{% endif %}</div>
+                <div class="fw-semibold">{% if last_request.paid_leave %}{% if LANGUAGE_CODE == 'ar' %}نعم{% else %}{% trans "Yes" %}{% endif %}{% else %}{% if LANGUAGE_CODE == 'ar' %}لا{% else %}{% trans "No" %}{% endif %}{% endif %}</div>
+            </div>
+            <div class="col-12 col-sm-6 col-md-3">
+                <div class="mb-1 text-muted small">{% if LANGUAGE_CODE == 'ar' %}خط سير{% else %}{% trans "Itinerary" %}{% endif %}</div>
+                <div class="fw-semibold">{% if last_request.itinerary %}{% if LANGUAGE_CODE == 'ar' %}نعم{% else %}{% trans "Yes" %}{% endif %}{% else %}{% if LANGUAGE_CODE == 'ar' %}لا{% else %}{% trans "No" %}{% endif %}{% endif %}</div>
+            </div>
+            <div class="col-12 col-sm-6 col-md-3">
+                <div class="mb-1 text-muted small">{% if LANGUAGE_CODE == 'ar' %}الحالة{% else %}{% trans "Status" %}{% endif %}</div>
+                <div class="fw-semibold">{% if LANGUAGE_CODE == 'ar' %}{{ last_request.status_display_ar }}{% else %}{{ last_request.get_status_display }}{% endif %}</div>
+            </div>
+            <div class="col-12 col-sm-6 col-md-3">
+                <div class="mb-1 text-muted small">{% if LANGUAGE_CODE == 'ar' %}الموافقة النهائية{% else %}{% trans "Final Approval" %}{% endif %}</div>
+                <div class="fw-semibold">{% if last_request.final_approval %}{% if last_request.final_approval.employee_id %}{{ last_request.final_approval.employee_id }} - {% endif %}{{ last_request.final_approval.full_name }}{% else %}-{% endif %}</div>
+            </div>
+            <div class="col-12">
+                <div class="mb-1 text-muted small">{% if LANGUAGE_CODE == 'ar' %}السبب{% else %}{% trans "Reason" %}{% endif %}</div>
+                <div class="border rounded p-3 bg-light">{{ last_request.reason|linebreaksbr }}</div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endif %}
+
+{% endblock %}

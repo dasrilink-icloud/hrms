@@ -1,0 +1,73 @@
+{% extends 'base.html' %}
+{% load i18n %}
+
+{% block title %}{% trans "Job Titles" %} - HRMS{% endblock %}
+
+{% block content %}
+<div class="row mb-4">
+    <div class="col-md-6">
+        <h2 class="{% if LANGUAGE_CODE == 'ar' %}text-end{% else %}text-start{% endif %}">
+            {% trans "Job Titles" %}
+        </h2>
+    </div>
+    <div class="col-md-6 {% if LANGUAGE_CODE == 'ar' %}text-start{% else %}text-end{% endif %}">
+        <a href="{% url 'departments:job_title_create' %}" class="btn btn-primary">
+            <i class="fas fa-plus me-2"></i>
+            {% trans "Add Job Title" %}
+        </a>
+    </div>
+</div>
+
+<div class="card">
+    <div class="card-body">
+        {% if job_titles %}
+        <div class="table-responsive">
+            <table class="table table-hover">
+                <thead>
+                    <tr>
+                        <th>{% trans "Name (English)" %}</th>
+                        <th>{% trans "Name (Arabic)" %}</th>
+                        <th>{% trans "Department" %}</th>
+                        <th>{% trans "Status" %}</th>
+                        <th>{% trans "Actions" %}</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for jt in job_titles %}
+                    <tr>
+                        <td>{{ jt.name_en }}</td>
+                        <td>{{ jt.name_ar }}</td>
+                        <td>{{ jt.department.get_name|default:"-" }}</td>
+                        <td>
+                            {% if jt.is_active %}
+                            <span class="badge bg-success">{% trans "Active" %}</span>
+                            {% else %}
+                            <span class="badge bg-danger">{% trans "Inactive" %}</span>
+                            {% endif %}
+                        </td>
+                        <td>
+                            <a href="{% url 'departments:job_title_edit' jt.pk %}" class="btn btn-sm btn-warning">
+                                <i class="fas fa-edit"></i>
+                            </a>
+                            <a href="{% url 'departments:job_title_delete' jt.pk %}" class="btn btn-sm btn-danger">
+                                <i class="fas fa-trash"></i>
+                            </a>
+                        </td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+        {% else %}
+        <div class="text-center py-5">
+            <i class="fas fa-user-tie fa-3x text-muted mb-3"></i>
+            <p class="text-muted">{% trans "No job titles found" %}</p>
+            <a href="{% url 'departments:job_title_create' %}" class="btn btn-primary">
+                <i class="fas fa-plus me-2"></i>
+                {% trans "Add First Job Title" %}
+            </a>
+        </div>
+        {% endif %}
+    </div>
+</div>
+{% endblock %}

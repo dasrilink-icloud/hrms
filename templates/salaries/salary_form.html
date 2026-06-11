@@ -1,0 +1,600 @@
+{% extends 'base.html' %}
+{% load i18n l10n %}
+{% load number_filters %}
+
+{% block title %}{{ title }} - HRMS{% endblock %}
+
+{% block content %}
+<div class="row mb-4">
+    <div class="col-12">
+        <h2 class="{% if LANGUAGE_CODE == 'ar' %}text-end{% else %}text-start{% endif %}">
+            {{ title }}
+        </h2>
+    </div>
+</div>
+
+<div class="card">
+    <div class="card-body">
+        <form method="post" class="row g-1">
+            {% csrf_token %}
+            {% if form.errors %}
+            <div class="col-12 mb-3">
+                <div class="alert alert-danger">
+                    <ul class="mb-0">
+                        {% for field, errors in form.errors.items %}
+                        <li><strong>{{ field|capfirst }}:</strong> {{ errors|join:", " }}</li>
+                        {% endfor %}
+                        {% for error in form.non_field_errors %}
+                        <li>{{ error }}</li>
+                        {% endfor %}
+                    </ul>
+                </div>
+            </div>
+            {% endif %}
+
+            <div class="col-md-3 mb-3">
+                <label class="form-label">{% if LANGUAGE_CODE == 'ar' %}الموظف{% else %}{% trans "Employee" %}{% endif %} *</label>
+                <select name="employee" id="id_employee" class="form-select" required>
+                    <option value="">{% if LANGUAGE_CODE == 'ar' %}اختر موظفاً{% else %}{% trans "Select Employee" %}{% endif %}</option>
+                    {% with selected_employee=form.employee.value|default:form.instance.employee.id %}
+                        {% for emp in employees %}
+                        <option value="{{ emp.id }}" {% if selected_employee|stringformat:"s" == emp.id|stringformat:"s" %}selected{% endif %}>
+                            {% if LANGUAGE_CODE == 'ar' %}{{ emp.employee_id }}-{{ emp.first_name_ar }} {{ emp.last_name_ar }}{% else %}{{ emp.employee_id }}-{{ emp.first_name_en }} {{ emp.last_name_en }}{% endif %}
+                        </option>
+                        {% endfor %}
+                    {% endwith %}
+                </select>
+            </div>
+            <div class="col-md-3 mb-3">
+                <label class="form-label">{% if LANGUAGE_CODE == 'ar' %}الشهر{% else %}{% trans "Month" %}{% endif %}</label>
+                <select name="month" id="id_month" class="form-select">
+                    <option value="">{% if LANGUAGE_CODE == 'ar' %}اختر شهر{% else %}{% trans "Select Month" %}{% endif %}</option>
+                    {% for m in month_options %}
+                    <option value="{{ m.0 }}" {% if selected_month|stringformat:"s" == m.0|stringformat:"s" %}selected{% endif %}>{{ m.0 }} - {{ m.1 }}</option>
+                    {% endfor %}
+                </select>
+            </div>
+            <div class="col-md-3 mb-3">
+                <label class="form-label">{% if LANGUAGE_CODE == 'ar' %}السنة{% else %}{% trans "Year" %}{% endif %}</label>
+                <select name="year" id="id_year" class="form-select">
+                    <option value="">{% if LANGUAGE_CODE == 'ar' %}اختر سنة{% else %}{% trans "Select Year" %}{% endif %}</option>
+                    {% for y in year_options %}
+                    <option value="{{ y }}" {% if selected_year|stringformat:"s" == y|stringformat:"s" %}selected{% endif %}>{{ y }}</option>
+                    {% endfor %}
+                </select>
+            </div>
+
+            <!-- Hidden fields to carry actual from_date/to_date values required by the form -->
+            <input type="hidden" name="from_date" id="id_from_date" value="{% localize off %}{{ form.from_date.value|default:'' }}{% endlocalize %}">
+            <input type="hidden" name="to_date" id="id_to_date" value="{% localize off %}{{ form.to_date.value|default:'' }}{% endlocalize %}">
+            <div class="col-md-3 mb-3 d-flex align-items-end">
+                <div class="d-flex justify-content-end gap-2 w-100">
+                    <button type="submit" name="search" value="1" class="btn btn-outline-primary">
+                        <i class="fas fa-search me-2"></i>
+                        {% if LANGUAGE_CODE == 'ar' %}بحث{% else %}{% trans "Search" %}{% endif %}
+                    </button>
+
+                    <button type="button" id="clear_filters_btn" class="btn btn-outline-secondary">
+                        <i class="fas fa-eraser me-2"></i>
+                        {% if LANGUAGE_CODE == 'ar' %}مسح الفلاتر{% else %}{% trans "Clear Filters" %}{% endif %}
+                    </button>
+                </div>
+            </div>
+
+            {% if active_salary_cycle and salary_cycle_period %}
+            <div class="col-12 mb-3">
+                <div class="alert alert-info">
+                    <strong>{% if LANGUAGE_CODE == 'ar' %}دورة الراتب النشطة{% else %}{% trans "Active Salary Cycle" %}{% endif %}:</strong> {{ active_salary_cycle.name }}<br>
+                    {% if LANGUAGE_CODE == 'ar' %}من{% else %}{% trans "From" %}{% endif %} {{ salary_cycle_period.0|date:"d/m/Y" }} {% if LANGUAGE_CODE == 'ar' %}إلى{% else %}{% trans "to" %}{% endif %} {{ salary_cycle_period.1|date:"d/m/Y" }}
+                </div>
+            </div>
+            {% endif %}
+
+            <!-- Employee Salary Info (auto-filled) -->
+            <div class="col-md-3 mb-3">
+                <label class="form-label">{% if LANGUAGE_CODE == 'ar' %}الراتب الأساسي{% else %}{% trans "Basic Salary" %}{% endif %} *</label>
+                <div class="input-group">
+                    <input type="number" name="basic_salary" id="id_basic_salary" class="form-control" 
+                        value="{{ form.basic_salary.value|default:'0'|dot_format:2 }}" min="0" step="0.01" lang="en" inputmode="decimal" required>
+                    <span class="input-group-text">ر.س</span>
+                </div>
+            </div>
+            <div class="col-md-3 mb-3">
+                <label class="form-label">{% if LANGUAGE_CODE == 'ar' %}بدل السكن{% else %}{% trans "House Allowance" %}{% endif %}</label>
+                <div class="input-group">
+                    <input type="number" name="house_allowance" id="id_house_allowance" class="form-control" 
+                        value="{{ form.house_allowance.value|default:'0'|dot_format:2 }}" min="0" step="0.01" lang="en" inputmode="decimal">
+                    <span class="input-group-text">ر.س</span>
+                </div>
+            </div>
+            <div class="col-md-3 mb-3">
+                <label class="form-label">{% if LANGUAGE_CODE == 'ar' %}بدل النقل{% else %}{% trans "Transport Allowance" %}{% endif %}</label>
+                <div class="input-group">
+                    <input type="number" name="transport_allowance" id="id_transport_allowance" class="form-control" 
+                        value="{{ form.transport_allowance.value|default:'0'|dot_format:2 }}" min="0" step="0.01" lang="en" inputmode="decimal">
+                    <span class="input-group-text">ر.س</span>
+                </div>
+            </div>
+            
+            <div class="col-md-3 mb-3">
+                <label class="form-label">{% if LANGUAGE_CODE == 'ar' %}البدلات الأخرى{% else %}{% trans "Other Allowances" %}{% endif %}</label>
+                <div class="input-group">
+                    <input type="number" name="other_allowances" id="id_other_allowances" class="form-control" 
+                        value="{{ form.other_allowances.value|default:'0'|dot_format:2 }}" min="0" step="0.01" lang="en" inputmode="decimal">
+                    <span class="input-group-text">ر.س</span>
+                </div>
+            </div>
+            
+            <div class="col-12 mt-3">
+                <div class="alert alert-info">
+                    <h6>{% if LANGUAGE_CODE == 'ar' %}تفاصيل راتب الموظف{% else %}{% trans "Employee Salary Details" %}{% endif %}</h6>
+                    <div class="row" id="salary_info">
+                        <div class="col-md-3">
+                            <p><strong>{% if LANGUAGE_CODE == 'ar' %}الراتب الأساسي{% else %}{% trans "Basic Salary" %}{% endif %}:</strong> <span id="basic_salary_display">{{ form.basic_salary.value|default:'-'|dot_format:2 }}</span> <small class="text-muted">ر.س</small></p>
+                        </div>
+                        <div class="col-md-3">
+                            <p><strong>{% if LANGUAGE_CODE == 'ar' %}بدل السكن{% else %}{% trans "House Allowance" %}{% endif %}:</strong> <span id="house_allowance_display">{{ form.house_allowance.value|default:'-'|dot_format:2 }}</span> <small class="text-muted">ر.س</small></p>
+                        </div>
+                        <div class="col-md-3">
+                            <p><strong>{% if LANGUAGE_CODE == 'ar' %}بدل النقل{% else %}{% trans "Transport Allowance" %}{% endif %}:</strong> <span id="transport_allowance_display">{{ form.transport_allowance.value|default:'-'|dot_format:2 }}</span> <small class="text-muted">ر.س</small></p>
+                        </div>
+                        <div class="col-md-3">
+                            <p><strong>{% if LANGUAGE_CODE == 'ar' %}البدلات الأخرى{% else %}{% trans "Other Allowances" %}{% endif %}:</strong> <span id="other_allowances_display">{{ form.other_allowances.value|default:'-'|dot_format:2 }}</span> <small class="text-muted">ر.س</small></p>
+                        </div>
+                        <div class="col-md-3">
+                            <p><strong>{% if LANGUAGE_CODE == 'ar' %}الإجمالي{% else %}{% trans "Total" %}{% endif %}:</strong>
+                                <span id="total_salary_display">
+                                    {% localize off %}
+                                        {% if form.employee.value %}
+                                            {% for emp in employees %}
+                                                {% if form.employee.value == emp.id|stringformat:"s" %}
+                                                    {{ emp.total_salary|default:'0'|dot_format:2 }}
+                                                {% endif %}
+                                            {% endfor %}
+                                        {% else %}
+                                            {{ form.basic_salary.value|default:'0'|dot_format:2 }}
+                                        {% endif %}
+                                    {% endlocalize %}
+                                </span>
+                                <small class="text-muted">ر.س</small>
+                            </p>
+                        </div>
+                    </div>
+                </div>
+            </div>
+            
+            
+            
+            
+            <div class="col-12 mt-3">
+                <h5 class="border-bottom pb-2 mb-3">
+                    <i class="fas fa-plus-circle me-2"></i>
+                    {% if LANGUAGE_CODE == 'ar' %}الإضافات{% else %}{% trans "Additions" %}{% endif %}
+                </h5>
+            </div>
+            <div class="col-md-4 mb-3">
+                <label class="form-label">{% if LANGUAGE_CODE == 'ar' %}ساعات العمل الإضافي{% else %}{% trans "Overtime Hours" %}{% endif %}</label>
+                <input type="text" name="overtime_hours" id="id_overtime_hours" class="form-control bg-light" readonly
+                    value="{% localize off %}{{ form.overtime_hours.value|default:attendance_overtime_display|default:'0h,0m' }}{% endlocalize %}" placeholder="0h,0m">
+            </div>          
+            <div class="col-md-4 mb-3">
+                <label class="form-label">{% if LANGUAGE_CODE == 'ar' %}سعر الساعة الإضافية{% else %}{% trans "Overtime Rate" %}{% endif %}</label>
+                <div class="input-group">
+                    <input type="number" name="overtime_rate" id="id_overtime_rate" class="form-control" 
+                        value="{{ form.overtime_rate.value|default:'0' }}" min="0" step="0.01" lang="en" inputmode="decimal">
+                    <span class="input-group-text">ر.س</span>
+                </div>
+            </div>
+            <div class="col-md-4 mb-3">
+                <label class="form-label">{% if LANGUAGE_CODE == 'ar' %}إجمالي قيمة العمل الإضافي{% else %}{% trans "Total Overtime Value" %}{% endif %}</label>
+                <div class="input-group">
+                    <input type="text" id="id_overtime_value" class="form-control bg-light" value="0.00" readonly>
+                    <span class="input-group-text">ر.س</span>
+                </div>
+            </div>
+            
+            <!-- Additions Summary Card -->
+            <div class="col-12 mt-3">
+                <div class="alert alert-success bg-opacity-10 border-success">
+                    <h6>{% if LANGUAGE_CODE == 'ar' %}ملخص الراتب مع الإضافات{% else %}{% trans "Salary Summary with Additions" %}{% endif %}</h6>
+                    <div class="row">
+                        <div class="col-md-4">
+                            <p><strong>{% if LANGUAGE_CODE == 'ar' %}إجمالي الراتب{% else %}{% trans "Total Salary" %}{% endif %}:</strong> <span id="total_salary_summary">0.00</span> <small class="text-muted">ر.س</small></p>
+                        </div>
+                        <div class="col-md-4">
+                            <p><strong>+ {% if LANGUAGE_CODE == 'ar' %}قيمة العمل الإضافي{% else %}{% trans "Overtime Value" %}{% endif %}:</strong> <span id="overtime_value_summary">0.00</span> <small class="text-muted">ر.س</small></p>
+                        </div>
+                        <div class="col-md-4">
+                            <p><strong>= {% if LANGUAGE_CODE == 'ar' %}الإجمالي مع الإضافات{% else %}{% trans "Total with Additions" %}{% endif %}:</strong> <span id="total_with_additions_summary">0.00</span> <small class="text-muted">ر.س</small></p>
+                        </div>
+                    </div>
+                </div>
+            </div>
+            
+            <!-- Deductions -->
+            <div class="col-12 mt-4">
+                <h5 class="border-bottom pb-2 mb-3">
+                    <i class="fas fa-minus-circle me-2"></i>
+                    {% if LANGUAGE_CODE == 'ar' %}الخصومات{% else %}{% trans "Deductions" %}{% endif %}
+                </h5>
+            </div>
+
+            <div class="col-12 mb-3">
+                <div class="alert alert-warning">
+                    <h5>{% if LANGUAGE_CODE == 'ar' %}ملخص الحضور والخصومات الأخرى{% else %}{% trans "Attendance and Other Deductions Summary" %}{% endif %}</h5>
+                    <div class="row gy-3">
+                        <div class="col-md-3">
+                            <label class="form-label mb-1">{% if LANGUAGE_CODE == 'ar' %}الغيابات{% else %}{% trans "Absents" %}{% endif %}</label>
+                            <input type="number" id="id_attendance_absents" name="attendance_absents" class="form-control" value="{{ attendance_summary.totals.absent_with_leave|default:attendance_summary.totals.absent|default:'0' }}" min="0" step="1">
+                        </div>
+                        <div class="col-md-3">
+                            <label class="form-label mb-1">{% if LANGUAGE_CODE == 'ar' %}أنصاف الأيام{% else %}{% trans "Half Days" %}{% endif %}</label>
+                            <input type="number" id="id_attendance_half_days" name="attendance_half_days" class="form-control" value="{{ attendance_summary.totals.half_day|default:'0' }}" min="0" step="1">
+                        </div>
+                        <div class="col-md-3">
+                            <label class="form-label mb-1">{% if LANGUAGE_CODE == 'ar' %}وقت التأخير{% else %}{% trans "Late Time" %}{% endif %}</label>
+                            <div class="input-group">
+                                <input type="number" id="id_attendance_late_minutes" name="attendance_late_minutes" class="form-control" value="{{ attendance_summary.totals.late_minutes|default:'0' }}" min="0" step="1">
+                                <span class="input-group-text">{% if LANGUAGE_CODE == 'ar' %}دقيقة{% else %}{% trans "minutes" %}{% endif %}</span>
+                            </div>
+                        </div>
+                        <div class="col-md-3">
+                            <label class="form-label mb-1">{% if LANGUAGE_CODE == 'ar' %}وقت المغادرة المبكرة{% else %}{% trans "Early Leave Time" %}{% endif %}</label>
+                            <div class="input-group">
+                                <input type="number" id="id_attendance_early_leave_minutes" name="attendance_early_leave_minutes" class="form-control" value="{{ attendance_summary.totals.early_leave_minutes|default:'0' }}" min="0" step="1">
+                                <span class="input-group-text">{% if LANGUAGE_CODE == 'ar' %}دقيقة{% else %}{% trans "minutes" %}{% endif %}</span>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+            
+            <div class="col-md-3 mb-3">
+                <label class="form-label">{% if LANGUAGE_CODE == 'ar' %}خصم الغياب{% else %}{% trans "Absent Deduction" %}{% endif %}</label>
+                <div class="input-group">
+                    <input type="number" name="absent_deductions" id="id_absent_deductions" class="form-control bg-light" readonly
+                        value="{{ form.absent_deductions.value|default:deduction_suggestions.absent_deductions|default:'0' }}" min="0" step="0.01" lang="en" inputmode="decimal">
+                    <span class="input-group-text">ر.س</span>
+                </div>
+            </div>
+            <div class="col-md-3 mb-3">
+                <label class="form-label">{% if LANGUAGE_CODE == 'ar' %}خصم نصف اليوم{% else %}{% trans "Half Day Deduction" %}{% endif %}</label>
+                <div class="input-group">
+                    <input type="number" name="half_day_deductions" id="id_half_day_deductions" class="form-control bg-light" readonly
+                        value="{{ form.half_day_deductions.value|default:deduction_suggestions.half_day_deductions|default:'0' }}" min="0" step="0.01" lang="en" inputmode="decimal">
+                    <span class="input-group-text">ر.س</span>
+                </div>
+            </div>
+            <div class="col-md-3 mb-3">
+                <label class="form-label">{% if LANGUAGE_CODE == 'ar' %}خصم وقت التأخير{% else %}{% trans "Late Time Deduction" %}{% endif %}</label>
+                <div class="input-group">
+                    <input type="number" name="late_deductions" id="id_late_deductions" class="form-control bg-light" readonly
+                        value="{{ form.late_deductions.value|default:deduction_suggestions.late_deductions|default:'0' }}" min="0" step="0.01" lang="en" inputmode="decimal">
+                    <span class="input-group-text">ر.س</span>
+                </div>
+            </div>
+            <div class="col-md-3 mb-3">
+                <label class="form-label">{% if LANGUAGE_CODE == 'ar' %}خصم المغادرة المبكرة{% else %}{% trans "Early Left Deduction" %}{% endif %}</label>
+                <div class="input-group">
+                    <input type="number" name="early_leave_deductions" id="id_early_leave_deductions" class="form-control bg-light" readonly
+                        value="{{ form.early_leave_deductions.value|default:deduction_suggestions.early_leave_deductions|default:'0' }}" min="0" step="0.01" lang="en" inputmode="decimal">
+                    <span class="input-group-text">ر.س</span>
+                </div>
+            </div>
+            <div class="col-md-3 mb-3">
+                <label class="form-label">{% if LANGUAGE_CODE == 'ar' %}الخصومات الأخرى{% else %}{% trans "Other Deductions" %}{% endif %}</label>
+                <div class="input-group">
+                    <input type="number" name="deductions" id="id_deductions" class="form-control" 
+                        value="{{ form.deductions.value|default:'0' }}" min="0" step="0.01" lang="en" inputmode="decimal">
+                    <span class="input-group-text">ر.س</span>
+                </div>
+            </div>
+            <div class="col-12 mb-3">
+                <div class="alert alert-info">
+                    <p><strong>{% if LANGUAGE_CODE == 'ar' %}الخصومات المقترحة للتأخير{% else %}{% trans "Suggested Late Deductions" %}{% endif %}:</strong> <span id="suggested_late">{{ deduction_suggestions.late_deductions|default:0|dot_format:2 }}</span></p>
+                    <p><strong>{% if LANGUAGE_CODE == 'ar' %}الخصومات المقترحة للغياب{% else %}{% trans "Suggested Absent Deductions" %}{% endif %}:</strong> <span id="suggested_absent">{{ deduction_suggestions.absent_deductions|default:0|dot_format:2 }}</span></p>
+                    <p><strong>{% if LANGUAGE_CODE == 'ar' %}الخصومات المقترحة لنصف اليوم{% else %}{% trans "Suggested Half Day Deductions" %}{% endif %}:</strong> <span id="suggested_halfday">{{ deduction_suggestions.half_day_deductions|default:0|dot_format:2 }}</span></p>
+                    <p><strong>{% if LANGUAGE_CODE == 'ar' %}الخصومات المقترحة للمغادرة المبكرة{% else %}{% trans "Suggested Early Leave Deductions" %}{% endif %}:</strong> <span id="suggested_earlyleave">{{ deduction_suggestions.early_leave_deductions|default:0|dot_format:2 }}</span></p>
+                </div>
+            </div>
+
+            <!-- Net Salary -->
+            <div class="col-12 mt-4">
+                <div class="alert alert-success">
+                    <h5>{% if LANGUAGE_CODE == 'ar' %}الراتب الصافي{% else %}{% trans "Net Salary" %}{% endif %}: <span id="net_salary_display">0.00</span></h5>
+                </div>
+            </div>
+            
+            <div class="col-12 mb-3">
+                <label class="form-label">{% if LANGUAGE_CODE == 'ar' %}ملاحظات{% else %}{% trans "Notes" %}{% endif %}</label>
+                <textarea name="notes" class="form-control" rows="3">{{ form.notes.value|default:'' }}</textarea>
+            </div>
+            
+            <div class="col-12 mt-4">
+                <button type="submit" class="btn btn-primary">
+                    <i class="fas fa-save me-2"></i>
+                    {% if LANGUAGE_CODE == 'ar' %}حفظ{% else %}{% trans "Save" %}{% endif %}
+                </button>
+                <a href="{% url 'salaries:salary_list' %}" class="btn btn-secondary">
+                    <i class="fas fa-times me-2"></i>
+                    {% if LANGUAGE_CODE == 'ar' %}إلغاء{% else %}{% trans "Cancel" %}{% endif %}
+                </a>
+            </div>
+        </form>
+    </div>
+</div>
+
+<script>
+{% localize off %}
+    document.addEventListener('DOMContentLoaded', function() {
+        const employeeSalaries = {
+            {% for emp in employees %}
+            "{{ emp.id }}": {
+                basic_salary: "{{ emp.basic_salary|default:'0'|dot_format:2 }}",
+                house_allowance: "{{ emp.house_allowance|default:'0'|dot_format:2 }}",
+                transport_allowance: "{{ emp.transport_allowance|default:'0'|dot_format:2 }}",
+                other_allowances: "{{ emp.other_allowances|default:'0'|dot_format:2 }}",
+                total: "{{ emp.total_salary|default:'0'|dot_format:2 }}",
+                working_hours: "{{ emp.timing_schedule.total_work_hours_decimal|default:'8.0' }}"
+            }{% if not forloop.last %},{% endif %}
+            {% endfor %}
+        };
+
+        function normalizeSalaryValue(value) {
+            if (typeof value !== 'string') {
+                return value;
+            }
+            const arabicDigits = {
+                '\u0660': '0', '\u0661': '1', '\u0662': '2', '\u0663': '3', '\u0664': '4',
+                '\u0665': '5', '\u0666': '6', '\u0667': '7', '\u0668': '8', '\u0669': '9',
+                '\u06F0': '0', '\u06F1': '1', '\u06F2': '2', '\u06F3': '3', '\u06F4': '4',
+                '\u06F5': '5', '\u06F6': '6', '\u06F7': '7', '\u06F8': '8', '\u06F9': '9'
+            };
+            return value
+                .trim()
+                .split('')
+                .map(char => arabicDigits[char] ?? char)
+                .join('')
+                .replace(/[\u066B\u066C]/g, '.')
+                .replace(/،/g, '.')
+                .replace(/,/g, '.');
+        }
+
+        function setEmployeeSalaryInfo(empId) {
+            const salaryData = employeeSalaries[empId];
+            const basicField = document.getElementById('id_basic_salary');
+            const houseField = document.getElementById('id_house_allowance');
+            const transportField = document.getElementById('id_transport_allowance');
+            const otherField = document.getElementById('id_other_allowances');
+
+            if (salaryData) {
+                const basicSalary = parseNumberValue(salaryData.basic_salary);
+                const houseAllowance = parseNumberValue(salaryData.house_allowance);
+                const transportAllowance = parseNumberValue(salaryData.transport_allowance);
+                const otherAllowances = parseNumberValue(salaryData.other_allowances);
+                const totalSalary = parseNumberValue(salaryData.total);
+
+                document.getElementById('basic_salary_display').textContent = basicSalary.toFixed(2);
+                document.getElementById('house_allowance_display').textContent = houseAllowance.toFixed(2);
+                document.getElementById('transport_allowance_display').textContent = transportAllowance.toFixed(2);
+                document.getElementById('other_allowances_display').textContent = otherAllowances.toFixed(2);
+                document.getElementById('total_salary_display').textContent = totalSalary.toFixed(2);
+
+                basicField.value = basicSalary.toFixed(2);
+                houseField.value = houseAllowance.toFixed(2);
+                transportField.value = transportAllowance.toFixed(2);
+                otherField.value = otherAllowances.toFixed(2);
+
+                [basicField, houseField, transportField, otherField].forEach(function(field) {
+                    if (field) {
+                        field.readOnly = true;
+                        field.classList.add('bg-light');
+                    }
+                });
+                calculateNetSalary();
+            } else {
+                document.getElementById('basic_salary_display').textContent = '-';
+                document.getElementById('house_allowance_display').textContent = '-';
+                document.getElementById('transport_allowance_display').textContent = '-';
+                document.getElementById('other_allowances_display').textContent = '-';
+                document.getElementById('total_salary_display').textContent = '-';
+
+                [basicField, houseField, transportField, otherField].forEach(function(field) {
+                    if (field) {
+                        field.readOnly = false;
+                        field.classList.remove('bg-light');
+                    }
+                });
+                calculateNetSalary();
+            }
+        }
+
+        function parseOvertimeHours() {
+            const raw = document.getElementById('id_overtime_hours').value || '';
+            const normalized = raw.toString().trim().toLowerCase();
+            const hourMatch = normalized.match(/(\d+(?:\.\d+)?)\s*h/);
+            const minuteMatch = normalized.match(/(\d+)\s*m/);
+            if (hourMatch || minuteMatch) {
+                const hours = hourMatch ? parseFloat(normalizeSalaryValue(hourMatch[1])) : 0;
+                const minutes = minuteMatch ? parseFloat(normalizeSalaryValue(minuteMatch[1])) : 0;
+                return (hours || 0) + ((minutes || 0) / 60);
+            }
+            return parseFloat(normalizeSalaryValue(normalized)) || 0;
+        }
+
+        function parseNumberValue(value) {
+            return parseFloat(normalizeSalaryValue(value)) || 0;
+        }
+
+        function roundTo2(value) {
+            return Math.round((value + Number.EPSILON) * 100) / 100;
+        }
+
+        function calculateAttendanceDeductions() {
+            const employeeId = employeeSelect ? employeeSelect.value : '';
+            const employeeData = employeeSalaries[employeeId] || {};
+            const salaryBase = parseNumberValue(employeeData.total || document.getElementById('id_basic_salary').value);
+            const dailyRate = salaryBase / 30;
+            const workingHours = parseNumberValue(employeeData.working_hours || '8.0') || 8.0;
+            const perMinuteRate = (dailyRate / workingHours) / 60;
+
+            const absents = parseNumberValue(document.getElementById('id_attendance_absents').value);
+            const halfDays = parseNumberValue(document.getElementById('id_attendance_half_days').value);
+            const lateMinutes = parseNumberValue(document.getElementById('id_attendance_late_minutes').value);
+            const earlyLeaveMinutes = parseNumberValue(document.getElementById('id_attendance_early_leave_minutes').value);
+
+            const absentDaysForDeduction = Math.min(absents, 30);
+            const absentValue = roundTo2(dailyRate * absentDaysForDeduction);
+            const halfDayValue = roundTo2((dailyRate / 2) * halfDays);
+            const lateValue = roundTo2(perMinuteRate * lateMinutes);
+            const earlyLeaveValue = roundTo2(perMinuteRate * earlyLeaveMinutes);
+
+            const absentField = document.getElementById('id_absent_deductions');
+            const halfDayField = document.getElementById('id_half_day_deductions');
+            const lateField = document.getElementById('id_late_deductions');
+            const earlyLeaveField = document.getElementById('id_early_leave_deductions');
+
+            if (absentField) absentField.value = absentValue.toFixed(2);
+            if (halfDayField) halfDayField.value = halfDayValue.toFixed(2);
+            if (lateField) lateField.value = lateValue.toFixed(2);
+            if (earlyLeaveField) earlyLeaveField.value = earlyLeaveValue.toFixed(2);
+
+            // Update the suggested deduction display in the blue card
+            const suggestedLateSpan = document.getElementById('suggested_late');
+            const suggestedAbsentSpan = document.getElementById('suggested_absent');
+            const suggestedHalfDaySpan = document.getElementById('suggested_halfday');
+            const suggestedEarlyLeaveSpan = document.getElementById('suggested_earlyleave');
+
+            if (suggestedLateSpan) suggestedLateSpan.textContent = lateValue.toFixed(2);
+            if (suggestedAbsentSpan) suggestedAbsentSpan.textContent = absentValue.toFixed(2);
+            if (suggestedHalfDaySpan) suggestedHalfDaySpan.textContent = halfDayValue.toFixed(2);
+            if (suggestedEarlyLeaveSpan) suggestedEarlyLeaveSpan.textContent = earlyLeaveValue.toFixed(2);
+        }
+
+        function calculateNetSalary() {
+            const basic = parseNumberValue(document.getElementById('id_basic_salary').value);
+            const house = parseNumberValue(document.getElementById('id_house_allowance').value);
+            const transport = parseNumberValue(document.getElementById('id_transport_allowance').value);
+            const other = parseNumberValue(document.getElementById('id_other_allowances').value);
+
+            const totalSalary = basic + house + transport + other;
+            const overtimeHours = parseOvertimeHours();
+            const overtimeRate = parseNumberValue(document.getElementById('id_overtime_rate').value);
+            const overtimePay = overtimeHours * overtimeRate;
+            const totalAllowances = totalSalary + overtimePay;
+
+            document.getElementById('id_overtime_value').value = overtimePay.toFixed(2);
+            document.getElementById('total_salary_summary').textContent = totalSalary.toFixed(2);
+            document.getElementById('overtime_value_summary').textContent = overtimePay.toFixed(2);
+            document.getElementById('total_with_additions_summary').textContent = totalAllowances.toFixed(2);
+
+            calculateAttendanceDeductions();
+
+            const deductions = parseNumberValue(document.getElementById('id_deductions') ? document.getElementById('id_deductions').value : 0);
+            const lateDeductions = parseNumberValue(document.getElementById('id_late_deductions').value);
+            const absentDeductions = parseNumberValue(document.getElementById('id_absent_deductions').value);
+            const halfDayDeductions = parseNumberValue(document.getElementById('id_half_day_deductions').value);
+            const earlyLeaveDeductions = parseNumberValue(document.getElementById('id_early_leave_deductions').value);
+            const totalDeductions = deductions + lateDeductions + absentDeductions + halfDayDeductions + earlyLeaveDeductions;
+            const cappedDeductions = Math.min(totalDeductions, totalAllowances);
+            const netSalary = totalAllowances - cappedDeductions;
+
+            document.getElementById('net_salary_display').textContent = netSalary.toFixed(2);
+        }
+
+        const isEditMode = {{ form.instance.pk|yesno:"true,false" }};
+        const employeeSelect = document.getElementById('id_employee');
+        const clearFiltersBtn = document.getElementById('clear_filters_btn');
+
+        if (employeeSelect) {
+            employeeSelect.addEventListener('change', function() {
+                setEmployeeSalaryInfo(this.value);
+                calculateNetSalary();
+            });
+        }
+
+        if (clearFiltersBtn) {
+            clearFiltersBtn.addEventListener('click', function() {
+                if (employeeSelect) {
+                    employeeSelect.value = '';
+                }
+                const monthSelect = document.getElementById('id_month');
+                const yearSelect = document.getElementById('id_year');
+                if (monthSelect) monthSelect.value = '';
+                if (yearSelect) yearSelect.value = '';
+                document.getElementById('id_from_date').value = '';
+                document.getElementById('id_to_date').value = '';
+                setEmployeeSalaryInfo('');
+                calculateNetSalary();
+            });
+        }
+
+        // Before submitting the form, if month/year are selected populate hidden from/to fields
+        const salaryForm = document.querySelector('form');
+        if (salaryForm) {
+            salaryForm.addEventListener('submit', function(e) {
+                const monthSelect = document.getElementById('id_month');
+                const yearSelect = document.getElementById('id_year');
+                const hidFrom = document.getElementById('id_from_date');
+                const hidTo = document.getElementById('id_to_date');
+                if (monthSelect && yearSelect && hidFrom && hidTo && monthSelect.value && yearSelect.value) {
+                    const m = parseInt(monthSelect.value, 10);
+                    const y = parseInt(yearSelect.value, 10);
+                    if (!isNaN(m) && !isNaN(y)) {
+                        const lastDay = new Date(y, m, 0).getDate();
+                        const pad = (n) => n.toString().padStart(2, '0');
+                        hidFrom.value = pad(1) + '/' + pad(m) + '/' + y;
+                        hidTo.value = pad(lastDay) + '/' + pad(m) + '/' + y;
+                    }
+                }
+            });
+        }
+
+        const salaryFields = ['id_basic_salary', 'id_house_allowance', 'id_transport_allowance',
+                            'id_other_allowances', 'id_overtime_hours', 'id_overtime_rate',
+                            'id_deductions', 'id_late_deductions', 'id_absent_deductions', 'id_half_day_deductions', 'id_early_leave_deductions',
+                            'id_attendance_absents', 'id_attendance_half_days', 'id_attendance_late_minutes', 'id_attendance_early_leave_minutes'];
+
+        salaryFields.forEach(function(fieldId) {
+            const field = document.getElementById(fieldId);
+            if (field) {
+                field.addEventListener('input', calculateNetSalary);
+            }
+        });
+
+        const suggestedLate = {{ deduction_suggestions.late_deductions|default:0 }};
+        const suggestedAbsent = {{ deduction_suggestions.absent_deductions|default:0 }};
+        const suggestedHalfDay = {{ deduction_suggestions.half_day_deductions|default:0 }};
+        const suggestedEarlyLeave = {{ deduction_suggestions.early_leave_deductions|default:0 }};
+
+        function setValueIfEmpty(fieldId, value) {
+            const field = document.getElementById(fieldId);
+            if (field && field.value.trim() === '') {
+                field.value = value;
+            }
+        }
+
+        setValueIfEmpty('id_late_deductions', suggestedLate);
+        setValueIfEmpty('id_absent_deductions', suggestedAbsent);
+        setValueIfEmpty('id_half_day_deductions', suggestedHalfDay);
+        setValueIfEmpty('id_early_leave_deductions', suggestedEarlyLeave);
+
+        // Set initial displayed suggested values in the blue card
+        const initSuggestedLate = document.getElementById('suggested_late');
+        const initSuggestedAbsent = document.getElementById('suggested_absent');
+        const initSuggestedHalf = document.getElementById('suggested_halfday');
+        const initSuggestedEarly = document.getElementById('suggested_earlyleave');
+        if (initSuggestedLate) initSuggestedLate.textContent = parseFloat(suggestedLate || 0).toFixed(2);
+        if (initSuggestedAbsent) initSuggestedAbsent.textContent = parseFloat(suggestedAbsent || 0).toFixed(2);
+        if (initSuggestedHalf) initSuggestedHalf.textContent = parseFloat(suggestedHalfDay || 0).toFixed(2);
+        if (initSuggestedEarly) initSuggestedEarly.textContent = parseFloat(suggestedEarlyLeave || 0).toFixed(2);
+
+        if (employeeSelect && employeeSelect.value) {
+            setEmployeeSalaryInfo(employeeSelect.value);
+        }
+
+        calculateNetSalary();
+    });
+{% endlocalize %}
+</script>
+{% endblock %}

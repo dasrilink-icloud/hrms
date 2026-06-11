@@ -1,0 +1,118 @@
+{% extends "base.html" %}
+{% load i18n attendance_tags %}
+{% block title %}{% trans "Attendance Summary" %} - HRMS{% endblock %}
+{% block content %}
+
+<div class="card mb-4 border-info">
+    <div class="card-body">
+        <h2 class="mb-3 {% if LANGUAGE_CODE == 'ar' %}text-end{% else %}text-start{% endif %}">{% trans "Attendance Summary" %}</h2>
+        <p class="text-muted mb-0">
+            {% trans "Attendance Summary uses employee timing schedules and imported punches to calculate status, late minutes, early leave, overtime, total work hours, and missing punch flags." %}
+        </p>
+    </div>
+</div>
+
+<form method="get" class="row g-3 align-items-end mb-4">
+    <div class="col-md-4">
+        <label class="form-label">{% trans "Employee" %}:</label>
+        <select name="employee" class="form-select">
+            <option value="">-- Select employee --</option>
+            {% for emp in employees %}
+                <option value="{{ emp.id }}" {% if request.GET.employee == emp.id|stringformat:"s" %}selected{% endif %}>
+                    {{ emp.full_name }}
+                </option>
+            {% endfor %}
+        </select>
+    </div>
+    <div class="col-md-2">
+        <label class="form-label">{% trans "From" %}:</label>
+        <input type="date" name="from" value="{{ request.GET.from }}" class="form-control">
+    </div>
+    <div class="col-md-2">
+        <label class="form-label">{% trans "To" %}:</label>
+        <input type="date" name="to" value="{{ request.GET.to }}" class="form-control">
+    </div>
+    <div class="col-md-4 d-flex gap-2">
+        <button type="submit" class="btn btn-primary">
+            <i class="fas fa-search me-2"></i>{% trans "Generate" %}
+        </button>
+        <a href="{% url 'attendance:attendance_summary' %}" class="btn btn-secondary">
+            <i class="fas fa-times me-2"></i>{% trans "Clear" %}
+        </a>
+    </div>
+</form>
+
+{% if summary %}
+<hr>
+<div class="mb-3">
+    <button type="button" class="btn btn-outline-secondary" onclick="window.print();">
+        <i class="fas fa-print me-2"></i>{% trans "Print Summary" %}
+    </button>
+</div>
+
+<h3>{{ summary.employee.full_name }}</h3>
+<p>{{ summary.date_from }} → {{ summary.date_to }}</p>
+
+<table border="1" cellpadding="5">
+    <thead>
+        <tr>
+            <th>Date</th>
+            <th>Status</th>
+            <th>1st IN</th>
+            <th>1st OUT</th>
+            <th>2nd IN</th>
+            <th>2nd OUT</th>
+            <th>Late</th>
+            <th>Early Leave</th>
+            <th>OT</th>
+            <th>Missing</th>
+        </tr>
+    </thead>
+    <tbody>
+        {% for att in summary.daily_records %}
+        <tr {% if att.effective_status|default:att.status == "holiday" %} style="background:#eef" {% endif %}>
+            <td>{{ att.date }}</td>
+            <td>{{ att.effective_status|default:att.status|attendance_status_label }}</td>
+            <td>{{ att.check_in_first }}</td>
+            <td>{{ att.check_out_first }}</td>
+            <td>{{ att.check_in_second }}</td>
+            <td>{{ att.check_out_second }}</td>
+            <td class="{% if att.total_late_minutes > 0 %}text-danger fw-bold{% endif %}">{{ att.total_late_time_display }}</td>
+            <td class="{% if att.total_early_minutes > 0 %}text-danger fw-bold{% endif %}">{{ att.total_early_time_display }}</td>
+            <td>{{ att.overtime_hours }}</td>
+            <td>
+                {% if att.missing_in_first %} IN1 {% endif %}
+                {% if att.missing_out_first %} OUT1 {% endif %}
+                {% if att.missing_in_second %} IN2 {% endif %}
+                {% if att.missing_out_second %} OUT2 {% endif %}
+            </td>
+        </tr>
+        {% endfor %}
+    </tbody>
+    <tfoot>
+        <tr class="fw-bold">
+            <td colspan="6">{% trans "Totals" %}</td>
+            <td>{{ summary.totals.late_minutes }}</td>
+            <td>{{ summary.totals.early_leave_minutes }}</td>
+            <td>{{ summary.totals.overtime_hours }}</td>
+            <td>{{ summary.totals.missing_punches }}</td>
+        </tr>
+    </tfoot>
+</table>
+
+<h3>Totals</h3>
+<ul>
+    <li>Present: {{ summary.totals.present }}</li>
+    <li>Absent: {{ summary.totals.absent_with_leave|default:summary.totals.absent }}</li>
+    <li>Leave: {{ summary.totals.leave }}</li>
+    <li>Weekend/Holiday: {{ summary.totals.weekend_or_holiday }}</li>
+    <li>Late Minutes: {{ summary.totals.late_minutes }}</li>
+    <li>Early Leave Minutes: {{ summary.totals.early_leave_minutes }}</li>
+    <li>Overtime Hours: {{ summary.totals.overtime_hours }}</li>
+    <li>Total Work Hours: {{ summary.totals.total_work_hours }}</li>
+    <li>Missing Punches: {{ summary.totals.missing_punches }}</li>
+</ul>
+
+{% endif %}
+
+{% endblock %}

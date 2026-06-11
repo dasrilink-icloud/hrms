@@ -1,0 +1,163 @@
+{% extends 'base.html' %}
+{% load i18n %}
+
+{% block title %}{{ title }} - HRMS{% endblock %}
+
+{% block content %}
+<div class="row mb-4">
+    <div class="col-12">
+        <h2 class="{% if LANGUAGE_CODE == 'ar' %}text-end{% else %}text-start{% endif %}">
+            {{ title }}
+        </h2>
+    </div>
+</div>
+
+<div class="card">
+    <div class="card-body">
+        <form method="post" class="row g-3">
+            {% csrf_token %}
+            {% if form.errors %}
+            <div class="col-12">
+                <div class="alert alert-danger">
+                    <ul class="mb-0">
+                        {% for field, errors in form.errors.items %}
+                            {% for error in errors %}
+                                <li>
+                                    {% if field != '__all__' %}{{ field|capfirst }}: {% endif %}
+                                    {{ error }}
+                                </li>
+                            {% endfor %}
+                        {% endfor %}
+                    </ul>
+                </div>
+            </div>
+            {% endif %}
+
+            <!-- Schedule Details -->
+            <div class="col-12">
+                <h5 class="border-bottom pb-2 mb-3">
+                    <i class="fas fa-calendar-alt me-2"></i>
+                    {% if LANGUAGE_CODE == 'ar' %}تفاصيل الجدول{% else %}{% trans "Schedule Details" %}{% endif %}
+                </h5>
+            </div>
+
+            <div class="col-md-6 mb-3">
+                <label class="form-label">{% trans "Schedule Name (English)" %} *</label>
+                {{ form.name_en }}
+            </div>
+            <div class="col-md-6 mb-3">
+                <label class="form-label">{% trans "Schedule Name (Arabic)" %} *</label>
+                {{ form.name_ar }}
+            </div>
+            <div class="col-12 mb-3">
+                <label class="form-label">{% if LANGUAGE_CODE == 'ar' %}الوصف{% else %}{% trans "Description" %}{% endif %}</label>
+                {{ form.description }}
+            </div>
+            <div class="col-12 mb-3">
+                <label class="form-label d-block mb-2">{% if LANGUAGE_CODE == 'ar' %}أيام العمل{% else %}{% trans "Working Days" %}{% endif %} *</label>
+                <div class="bg-light rounded-3 p-3 border">
+                    <div class="row g-2">
+                        {% for weekday in form.working_days %}
+                        <div class="col-auto">
+                            <div class="form-check form-check-inline">
+                                {{ weekday }}
+                            </div>
+                        </div>
+                        {% endfor %}
+                    </div>
+                </div>
+                <div class="form-text text-muted ms-1 mt-2">
+                    {% if LANGUAGE_CODE == 'ar' %}حدد يومًا واحدًا أو أكثر من الأيام. اختر جميع الأيام لجدول 7 أيام.{% else %}{% trans "Select one or more working days. Select all days for a 7-day schedule." %}{% endif %}
+                </div>
+            </div>
+
+            <!-- Shift Times -->
+            <div class="col-12 mt-4">
+                <h5 class="border-bottom pb-2 mb-3">
+                    <i class="fas fa-clock me-2"></i>
+                    {% if LANGUAGE_CODE == 'ar' %}أوقات الشيفت{% else %}{% trans "Shift Times" %}{% endif %}
+                </h5>
+            </div>
+
+            <div class="col-md-6 mb-3">
+                <label class="form-label">{% if LANGUAGE_CODE == 'ar' %}وقت الدخول الأول{% else %}{% trans "First Check In" %}{% endif %} *</label>
+                {{ form.first_check_in }}
+            </div>
+            <div class="col-md-6 mb-3">
+                <label class="form-label">{% if LANGUAGE_CODE == 'ar' %}وقت الخروج الأول{% else %}{% trans "First Check Out" %}{% endif %} *</label>
+                {{ form.first_check_out }}
+            </div>
+            <div class="col-md-6 mb-3">
+                <label class="form-label">{% if LANGUAGE_CODE == 'ar' %}وقت الدخول الثاني{% else %}{% trans "Second Check In" %}{% endif %}</label>
+                {{ form.second_check_in }}
+            </div>
+            <div class="col-md-6 mb-3">
+                <label class="form-label">{% if LANGUAGE_CODE == 'ar' %}وقت الخروج الثاني{% else %}{% trans "Second Check Out" %}{% endif %}</label>
+                {{ form.second_check_out }}
+            </div>
+            <div class="col-md-6 mb-3">
+                <label class="form-label">{% if LANGUAGE_CODE == 'ar' %}وقت الاستراحة{% else %}{% trans "Break Time" %}{% endif %}</label>
+                {{ form.break_time }}
+            </div>
+            <div class="col-md-6 mb-3">
+                <label class="form-label">{% if LANGUAGE_CODE == 'ar' %}فترة السماح - دقائق{% else %}{% trans "Grace Period (minutes)" %}{% endif %} *</label>
+                {{ form.grace_period_minutes }}
+            </div>
+
+            <!-- Settings -->
+            <div class="col-12 mt-4">
+                <h5 class="border-bottom pb-2 mb-3">
+                    <i class="fas fa-cog me-2"></i>
+                    {% if LANGUAGE_CODE == 'ar' %}الإعدادات{% else %}{% trans "Settings" %}{% endif %}
+                </h5>
+            </div>
+
+            <div class="col-md-6 mb-3">
+                <div class="form-check">
+                    {{ form.is_active }}
+                    <label class="form-check-label" for="{{ form.is_active.id_for_label }}">
+                        {% trans "Active" %}
+                    </label>
+                </div>
+            </div>
+
+            <!-- Submit Buttons -->
+            <div class="col-12 mt-4">
+                <div class="d-flex justify-content-end gap-2">
+                    <a href="{% url 'attendance:timing_schedule_list' %}" class="btn btn-secondary">
+                        <i class="fas fa-times me-2"></i>
+                        {% trans "Cancel" %}
+                    </a>
+                    <button type="submit" class="btn btn-primary">
+                        <i class="fas fa-save me-2"></i>
+                        {% trans "Save" %}
+                    </button>
+                </div>
+            </div>
+
+            <div class="col-12 mt-4">
+                <div class="card border-info">
+                    <div class="card-header bg-info text-white">
+                        <h5 class="card-title mb-0">
+                            <i class="fas fa-info-circle me-2"></i>
+                            {% trans "Timing Schedule Logic" %}
+                        </h5>
+                    </div>
+                    <div class="card-body">
+                        <p class="mb-3">
+                            {% trans "A timing schedule defines working days and one or two shifts. It is used by the attendance engine to calculate late minutes, early leave, overtime, and total work hours." %}
+                        </p>
+                        <ul class="mb-0">
+                            <li>{% trans "Use Working Days to define which weekdays are expected for this schedule. Days not selected are treated as weekends for this employee." %}</li>
+                            <li>{% trans "The first shift is required. The second shift is optional for split or afternoon work schedules." %}</li>
+                            <li>{% trans "Grace Period allows a small late arrival before late minutes begin." %}</li>
+                            <li>{% trans "Imported punches are matched against these schedule times during attendance import." %}</li>
+                            <li>{% trans "Manual attendance entries also use the same schedule to calculate status and minutes." %}</li>
+                        </ul>
+                    </div>
+                </div>
+            </div>
+        </form>
+    </div>
+</div>
+{% endblock %}

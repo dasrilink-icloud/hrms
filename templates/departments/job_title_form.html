@@ -1,0 +1,71 @@
+{% extends 'base.html' %}
+{% load i18n %}
+
+{% block title %}{{ title }} - HRMS{% endblock %}
+
+{% block content %}
+<div class="row mb-4">
+    <div class="col-12">
+        <h2 class="{% if LANGUAGE_CODE == 'ar' %}text-end{% else %}text-start{% endif %}">
+            {{ title }}
+        </h2>
+    </div>
+</div>
+
+<div class="card">
+    <div class="card-body">
+        <form method="post" class="row g-3">
+            {% csrf_token %}
+            
+            <div class="col-md-4 mb-3">
+                <label class="form-label">{% trans "Name (English)" %} *</label>
+                <input type="text" name="name_en" class="form-control" 
+                       value="{{ form.name_en.value|default:'' }}" required>
+            </div>
+            <div class="col-md-4 mb-3">
+                <label class="form-label">{% trans "Name (Arabic)" %} *</label>
+                <input type="text" name="name_ar" class="form-control" 
+                       value="{{ form.name_ar.value|default:'' }}" required>
+            </div>
+            
+            <div class="col-md-4 mb-3">
+                <label class="form-label">{% trans "Department" %} *</label>
+                <select name="department" class="form-select" required>
+                    <option value="">{% trans "Select Department" %}</option>
+                    {% for dept in departments %}
+                    <option value="{{ dept.id }}" {% if form.department.value == dept.id %}selected{% endif %}>
+                        {% if LANGUAGE_CODE == 'ar' %}{{ dept.name_ar }}{% else %}{{ dept.name_en }}{% endif %}
+                    </option>
+                    {% endfor %}
+                </select>
+            </div>
+            
+            <div class="col-12 mb-3">
+                <label class="form-label">{% trans "Description" %}</label>
+                <textarea name="description" class="form-control" rows="2">{{ form.description.value|default:'' }}</textarea>
+            </div>
+            
+            <div class="col-12 mb-3">
+                <div class="form-check">
+                    <input class="form-check-input" type="checkbox" name="is_active" 
+                           id="id_is_active" {% if form.is_active.value %}checked{% endif %}>
+                    <label class="form-check-label" for="id_is_active">
+                        {% trans "Active" %}
+                    </label>
+                </div>
+            </div>
+            
+            <div class="col-12 mt-4">
+                <button type="submit" class="btn btn-primary">
+                    <i class="fas fa-save me-2"></i>
+                    {% trans "Save" %}
+                </button>
+                <a href="{% url 'departments:job_title_list' %}" class="btn btn-secondary">
+                    <i class="fas fa-times me-2"></i>
+                    {% trans "Cancel" %}
+                </a>
+            </div>
+        </form>
+    </div>
+</div>
+{% endblock %}

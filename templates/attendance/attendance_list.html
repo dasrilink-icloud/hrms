@@ -1,0 +1,452 @@
+{% extends 'base.html' %}
+{% load i18n %}
+{% load attendance_tags %}
+{% load static %}
+
+{% block title %}{% trans "Attendance" %} - HRMS{% endblock %}
+
+{% block content %}
+<div class="no-print">
+<div class="row mb-4">
+    <div class="col-md-6">
+        <h2 class="{% if LANGUAGE_CODE == 'ar' %}text-end{% else %}text-start{% endif %}">
+            {% trans "Attendance Records" %}
+        </h2>
+    </div>
+    <div class="col-md-6 {% if LANGUAGE_CODE == 'ar' %}text-start{% else %}text-end{% endif %}">
+        <a href="{% url 'attendance:attendance_import' %}" class="btn btn-secondary me-2">
+            <i class="fas fa-file-import me-2"></i>
+            {% trans "Import Attendance" %}
+        </a>
+        <a href="{% url 'attendance:attendance_create' %}" class="btn btn-primary">
+            <i class="fas fa-plus me-2"></i>
+            {% trans "Add Attendance" %}
+        </a>
+    </div>
+</div>
+
+<!-- Filters -->
+<div class="card mb-4">
+    <div class="card-body">
+        <form method="get" class="row g-3">
+            <div class="col-md-3">
+                <label class="form-label">{% trans "Employee" %}</label>
+                <select name="employee" class="form-select">
+                    <option value="">{% trans "All" %}</option>
+                    {% for emp in employees %}
+                    <option value="{{ emp.id }}" {% if request.GET.employee == emp.id|stringformat:"s" %}selected{% endif %}>
+                        {{ emp.full_name }}
+                    </option>
+                    {% endfor %}
+                </select>
+            </div>
+            <div class="col-md-3">
+                <label class="form-label">{% if LANGUAGE_CODE == 'ar' %}الشهر{% else %}{% trans "Month" %}{% endif %}</label>
+                <select name="month" class="form-select">
+                    <option value="">{% trans "All" %}</option>
+                    {% for m in month_options %}
+                    <option value="{{ m.0 }}" {% if selected_month|stringformat:"s" == m.0|stringformat:"s" %}selected{% endif %}>
+                        {{ m.0 }} - {{ m.1 }}
+                    </option>
+                    {% endfor %}
+                </select>
+            </div>
+            <div class="col-md-3">
+                <label class="form-label">{% if LANGUAGE_CODE == 'ar' %}السنة{% else %}{% trans "Year" %}{% endif %}</label>
+                <select name="year" class="form-select">
+                    <option value="">{% trans "All" %}</option>
+                    {% for y in year_options %}
+                    <option value="{{ y }}" {% if selected_year|stringformat:"s" == y|stringformat:"s" %}selected{% endif %}>
+                        {{ y }}
+                    </option>
+                    {% endfor %}
+                </select>
+            </div>
+            <div class="col-md-3">
+                <label class="form-label">&nbsp;</label>
+                <div class="d-flex gap-2">
+                    <button type="submit" class="btn btn-primary w-100">
+                        <i class="fas fa-search me-2"></i>
+                        {% trans "Search" %}
+                    </button>
+                    <a href="{% url 'attendance:attendance_list' %}" class="btn btn-secondary w-100">
+                        <i class="fas fa-times me-2"></i>
+                        {% trans "Clear" %}
+                    </a>
+                </div>
+            </div>
+        </form>
+    </div>
+</div>
+
+<div class="card mb-4">
+    <div class="card-body">
+        {% if summary_data %}
+        <div class="d-flex justify-content-between align-items-center mb-3">
+            <h5 class="{% if LANGUAGE_CODE == 'ar' %}text-end{% else %}text-start{% endif %}">{% if LANGUAGE_CODE == 'ar' %}ملخص الحضور الشهري{% else %}{% trans "Monthly Attendance Summary" %}{% endif %}</h5>
+            <div class="d-flex gap-2">
+                <a href="{% url 'attendance:attendance_print_report' %}?employee={{ request.GET.employee }}{% if selected_month %}&month={{ selected_month }}{% endif %}{% if selected_year %}&year={{ selected_year }}{% endif %}" class="btn btn-outline-primary" target="_blank">
+                    <i class="fas fa-print me-2"></i>{% trans "Print Report" %}
+                </a>
+            </div>
+        </div>
+        <div class="table-responsive mb-4">
+            <table class="table table-bordered table-sm">
+                <thead>
+                    <tr>
+                        <th>{% if LANGUAGE_CODE == 'ar' %}رقم الموظف{% else %}{% trans "Employee ID" %}{% endif %}</th>
+                        <th>{% if LANGUAGE_CODE == 'ar' %}الموظف{% else %}{% trans "Employee" %}{% endif %}</th>
+                        <th>{% if LANGUAGE_CODE == 'ar' %}الأيام المسجلة{% else %}{% trans "Days Recorded" %}{% endif %}</th>
+                        <th>{% if LANGUAGE_CODE == 'ar' %}الغيابات{% else %}{% trans "Absents" %}{% endif %}</th>
+                        <th>{% if LANGUAGE_CODE == 'ar' %}أنصاف الأيام{% else %}{% trans "Half Days" %}{% endif %}</th>
+                        <th>{% if LANGUAGE_CODE == 'ar' %}وقت التأخير{% else %}{% trans "Late Time" %}{% endif %}</th>
+                        <th>{% if LANGUAGE_CODE == 'ar' %}وقت الانصراف المبكر{% else %}{% trans "Early Left Time" %}{% endif %}</th>
+                        <th>{% if LANGUAGE_CODE == 'ar' %}العمل الإضافي{% else %}{% trans "Overtime" %}{% endif %}</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for summary in summary_data %}
+                    <tr>
+                        <td>{{ summary.employee_id }}</td>
+                        <td>{{ summary.employee_name }}</td>
+                        <td>{{ summary.days_recorded }}</td>
+                        <td class="text-danger fw-bold">{{ summary.absent_days }}</td>
+                        <td class="text-danger fw-bold">{{ summary.half_days }}</td>
+                        <td class="{% if summary.late_minutes > 0 %}text-danger fw-bold{% endif %}">{{ summary.late_minutes|format_time_minutes }}</td>
+                        <td class="{% if summary.early_minutes > 0 %}text-danger fw-bold{% endif %}">{{ summary.early_minutes|format_time_minutes }}</td>
+                        <td class="text-success fw-bold">{{ summary.overtime_hours|format_decimal_hours }}</td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+        {% endif %}
+
+        {% if attendances %}
+        <div class="table-responsive">
+            <table class="table table-hover">
+                <thead>
+                    <tr>
+                        <th>{% if LANGUAGE_CODE == 'ar' %}التاريخ{% else %}{% trans "Date" %}{% endif %}</th>
+                        <th>{% if LANGUAGE_CODE == 'ar' %}اليوم{% else %}{% trans "Day" %}{% endif %}</th>
+                        <th>{% if LANGUAGE_CODE == 'ar' %}الموظف{% else %}{% trans "Employee" %}{% endif %}</th>
+                        <th>{% if LANGUAGE_CODE == 'ar' %}وقت الدخول{% else %}{% trans "Check In" %}{% endif %}</th>
+                        <th>{% if LANGUAGE_CODE == 'ar' %}وقت الخروج{% else %}{% trans "Check Out" %}{% endif %}</th>
+                        <th>{% if LANGUAGE_CODE == 'ar' %}وقت الدخول (ثاني){% else %}{% trans "Check In (2nd)" %}{% endif %}</th>
+                        <th>{% if LANGUAGE_CODE == 'ar' %}وقت الخروج (ثاني){% else %}{% trans "Check Out (2nd)" %}{% endif %}</th>
+                        <th>{% if LANGUAGE_CODE == 'ar' %}الساعات{% else %}{% trans "Hours" %}{% endif %}</th>
+                        <th>{% if LANGUAGE_CODE == 'ar' %}الانصراف المبكر{% else %}{% trans "Early Time" %}{% endif %}</th>
+                        <th>{% if LANGUAGE_CODE == 'ar' %}وقت التأخير{% else %}{% trans "Late Time" %}{% endif %}</th>
+                        <th>{% if LANGUAGE_CODE == 'ar' %}ساعات العمل الاضافية{% else %}{% trans "Overtime" %}{% endif %}</th>
+                        <th>{% if LANGUAGE_CODE == 'ar' %}الحالة{% else %}{% trans "Status" %}{% endif %}</th>
+                        <th>{% if LANGUAGE_CODE == 'ar' %}الإجراءات{% else %}{% trans "Actions" %}{% endif %}</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for att in attendances %}
+                    <tr>
+                        <td>{{ att.date|date:"d/m/Y" }}</td>
+                        <td>{{ att.date|localized_day }}</td>
+                        <td>{{ att.employee.full_name }}</td>
+                        <td>{{ att.check_in_first|time:"H:i"|default:"-" }}</td>
+                        <td>{{ att.check_out_first|time:"H:i"|default:"-" }}</td>
+                        <td>{{ att.check_in_second|time:"H:i"|default:"-" }}</td>
+                        <td>{{ att.check_out_second|time:"H:i"|default:"-" }}</td>
+                        <td>{{ att.total_work_hours_display }}</td>
+                        <td class="{% if att.total_early_minutes > 0 %}text-danger fw-bold{% endif %}">{{ att.total_early_time_display }}</td>
+                        <td class="{% if att.total_late_minutes > 0 %}text-danger fw-bold{% endif %}">{{ att.total_late_time_display }}</td>
+                        <td class="text-right {% if att.overtime_hours|default:0 > 0 %}text-success fw-bold{% endif %}">{{ att.overtime_hours|format_decimal_hours }}</td>
+                        <td>
+                            {% with status=att.effective_status|default:att.status %}
+                                {% if status == 'present' %}
+                                    <span class="badge bg-success">{% if LANGUAGE_CODE == 'ar' %}حاضر{% else %}{% trans "Present" %}{% endif %}</span>
+                                {% elif status == 'absent' %}
+                                    <span class="badge bg-danger">{% if LANGUAGE_CODE == 'ar' %}غائب{% else %}{% trans "Absent" %}{% endif %}</span>
+                                {% elif status == 'half_day' %}
+                                    <span class="badge bg-warning">{% if LANGUAGE_CODE == 'ar' %}نصف يوم{% else %}{% trans "Half Day" %}{% endif %}</span>
+                                {% elif status == 'leave' %}
+                                    <span class="badge bg-info">{% if LANGUAGE_CODE == 'ar' %}إجازة{% else %}{% trans "On Leave" %}{% endif %}</span>
+                                {% elif status == 'holiday' %}
+                                    <span class="badge bg-primary">{% if LANGUAGE_CODE == 'ar' %}عطلة{% else %}{% trans "Holiday" %}{% endif %}</span>
+                                {% elif status == 'weekend' %}
+                                    <span class="badge bg-secondary">{% if LANGUAGE_CODE == 'ar' %}نهاية الأسبوع{% else %}{% trans "Weekend" %}{% endif %}</span>
+                                {% else %}
+                                    <span class="badge bg-info">{{ status|attendance_status_label }}</span>
+                                {% endif %}
+                            {% endwith %}
+                        </td>
+                        <td>
+                            <a href="{% url 'attendance:attendance_edit' att.pk %}?{{ request.GET.urlencode }}" class="btn btn-sm btn-warning">
+                                <i class="fas fa-edit"></i>
+                            </a>
+                            <a href="{% url 'attendance:attendance_delete' att.pk %}?{{ request.GET.urlencode }}" class="btn btn-sm btn-danger">
+                                <i class="fas fa-trash"></i>
+                            </a>
+                        </td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+
+        <!-- Pagination -->
+        {% if page_obj.has_other_pages %}
+        <nav aria-label="Attendance pagination" class="mt-3">
+            <ul class="pagination justify-content-center">
+                {% if page_obj.has_previous %}
+                <li class="page-item">
+                    <a class="page-link" href="?page={{ page_obj.previous_page_number }}{% if request.GET.employee %}&employee={{ request.GET.employee }}{% endif %}{% if selected_month %}&month={{ selected_month }}{% endif %}{% if selected_year %}&year={{ selected_year }}{% endif %}">
+                        <i class="fas fa-chevron-left"></i>
+                    </a>
+                </li>
+                {% endif %}
+
+                {% for num in page_obj.paginator.page_range %}
+                {% if page_obj.number == num %}
+                <li class="page-item active">
+                    <span class="page-link">{{ num }}</span>
+                </li>
+                {% elif num > page_obj.number|add:'-3' and num < page_obj.number|add:'3' %}
+                <li class="page-item">
+                    <a class="page-link" href="?page={{ num }}{% if request.GET.employee %}&employee={{ request.GET.employee }}{% endif %}{% if selected_month %}&month={{ selected_month }}{% endif %}{% if selected_year %}&year={{ selected_year }}{% endif %}">{{ num }}</a>
+                </li>
+                {% endif %}
+                {% endfor %}
+
+                {% if page_obj.has_next %}
+                <li class="page-item">
+                    <a class="page-link" href="?page={{ page_obj.next_page_number }}{% if request.GET.employee %}&employee={{ request.GET.employee }}{% endif %}{% if selected_month %}&month={{ selected_month }}{% endif %}{% if selected_year %}&year={{ selected_year }}{% endif %}">
+                        <i class="fas fa-chevron-right"></i>
+                    </a>
+                </li>
+                {% endif %}
+            </ul>
+        </nav>
+        {% endif %}
+        {% endif %}
+
+    </div>
+</div>
+
+<!-- Print Styles -->
+<style media="print">
+    @page {
+        size: A4;
+        margin: 1cm;
+    }
+
+    body {
+        font-family: Arial, sans-serif;
+        font-size: 12px;
+        line-height: 1.4;
+    }
+
+    .no-print {
+        display: none !important;
+    }
+
+    .print-only {
+        display: block !important;
+        position: static !important;
+        visibility: visible !important;
+        width: 100% !important;
+    }
+
+    .print-only * {
+        visibility: visible !important;
+    }
+
+    .sidebar, .navbar, .nav, .breadcrumb, .pagination,
+    .btn, .form-control, .card-header, .filter-section, button {
+        display: none !important;
+    }
+
+    .table-hover th:last-child, .table-hover td:last-child {
+        display: none !important;
+    }
+
+    .card, .card-body {
+        border: none !important;
+        box-shadow: none !important;
+        padding: 0 !important;
+    }
+
+    .print-table {
+        width: 100%;
+        border-collapse: collapse;
+        margin-bottom: 20px;
+    }
+
+    .print-table th,
+    .print-table td {
+        border: 1px solid #333;
+        padding: 6px;
+        text-align: center;
+    }
+
+    .print-table th {
+        background-color: #f8f9fa;
+        font-weight: bold;
+    }
+
+    .section-title {
+        font-size: 14px;
+        font-weight: bold;
+        margin: 20px 0 10px 0;
+        text-decoration: underline;
+        page-break-after: avoid;
+    }
+
+    .print-header {
+        text-align: center;
+        border-bottom: 2px solid #333;
+        padding-bottom: 20px;
+        margin-bottom: 30px;
+    }
+
+    .company-logo {
+        max-width: 80px;
+        max-height: 40px;
+    }
+
+    .report-title {
+        font-size: 18px;
+        font-weight: bold;
+        margin: 10px 0;
+        text-transform: uppercase;
+    }
+
+    .employee-info {
+        font-size: 14px;
+        margin: 10px 0;
+    }
+</style>
+
+<!-- Print Layout -->
+{% if summary_data %}
+<div class="print-only" style="display: none;">
+    <!-- Print Header -->
+    <div class="print-header">
+        <div class="d-flex justify-content-between align-items-center mb-3">
+            <div>
+                <!-- Company Logo -->
+                <img src="{% static 'logo.svg' %}" alt="Company Logo" class="company-logo" onerror="this.style.display='none'">
+            </div>
+            <div class="text-center flex-grow-1">
+                <div class="report-title">{% trans "Attendance Report" %}</div>
+                <div class="employee-info">
+                    {% for summary in summary_data %}
+                        <strong>{% trans "Employee:" %}</strong> {{ summary.employee_name }} ({{ summary.employee_id }})
+                    {% endfor %}
+                </div>
+                <div class="employee-info">
+                    <strong>{% trans "Period:" %}</strong>
+                    {% if selected_month and selected_year %}
+                        {{ selected_month }}/{{ selected_year }}
+                    {% else %}
+                        {% trans "All" %}
+                    {% endif %}
+                </div>
+            </div>
+            <div>
+                <!-- Date of Report -->
+                <div class="text-end">
+                    <strong>{% trans "Report Date:" %}</strong><br>
+                    {% now "d/m/Y" %}
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Monthly Attendance Summary -->
+    <div class="section-title">{% trans "Monthly Attendance Summary" %}</div>
+    <table class="print-table">
+        <thead>
+            <tr>
+                <th>{% trans "Employee ID" %}</th>
+                <th>{% trans "Employee" %}</th>
+                <th>{% trans "Days Recorded" %}</th>
+                <th>{% trans "Absents" %}</th>
+                <th>{% trans "Half Days" %}</th>
+                <th>{% trans "Late Time" %}</th>
+                <th>{% trans "Early Left Time" %}</th>
+            </tr>
+        </thead>
+        <tbody>
+            {% for summary in summary_data %}
+            <tr>
+                <td>{{ summary.employee_id }}</td>
+                <td>{{ summary.employee_name }}</td>
+                <td>{{ summary.days_recorded }}</td>
+                <td>{{ summary.absent_days }}</td>
+                <td>{{ summary.half_days }}</td>
+                <td>{{ summary.late_minutes|format_time_minutes }}</td>
+                <td>{{ summary.early_minutes|format_time_minutes }}</td>
+            </tr>
+            {% endfor %}
+        </tbody>
+    </table>
+
+    <!-- Detailed Attendance List -->
+    {% if attendances %}
+    <div class="section-title">{% trans "Detailed Attendance Records" %}</div>
+    <table class="print-table">
+        <thead>
+            <tr>
+                <th>{% trans "Date" %}</th>
+                <th>{% trans "Day" %}</th>
+                <th>{% trans "Check In" %}</th>
+                <th>{% trans "Check Out" %}</th>
+                <th>{% trans "Check In (2nd)" %}</th>
+                <th>{% trans "Check Out (2nd)" %}</th>
+                <th>{% trans "Hours" %}</th>
+                <th>{% trans "Early Time" %}</th>
+                <th>{% trans "Late Time" %}</th>
+                <th>{% trans "Status" %}</th>
+            </tr>
+        </thead>
+        <tbody>
+            {% for att in attendances %}
+            <tr>
+                <td>{{ att.date|date:"d/m/Y" }}</td>
+                <td>{{ att.date|localized_day }}</td>
+                <td>{{ att.check_in_first|time:"H:i"|default:"-" }}</td>
+                <td>{{ att.check_out_first|time:"H:i"|default:"-" }}</td>
+                <td>{{ att.check_in_second|time:"H:i"|default:"-" }}</td>
+                <td>{{ att.check_out_second|time:"H:i"|default:"-" }}</td>
+                <td>{{ att.total_work_hours_display }}</td>
+                <td>{{ att.total_early_time_display }}</td>
+                <td>{{ att.total_late_time_display }}</td>
+                <td>
+                    {% if att.status == 'present' %}{% trans "Present" %}
+                    {% elif att.status == 'absent' %}{% trans "Absent" %}
+                    {% elif att.status == 'half_day' %}{% trans "Half Day" %}
+                    {% elif att.status == 'leave' %}{% trans "On Leave" %}
+                    {% elif att.status == 'holiday' %}{% trans "Holiday" %}
+                    {% elif att.status == 'weekend' %}{% trans "Weekend" %}
+                    {% else %}{{ att.get_status_display }}{% endif %}
+                </td>
+            </tr>
+            {% endfor %}
+        </tbody>
+    </table>
+    {% endif %}
+</div>
+{% endif %}
+
+<script>
+document.addEventListener('DOMContentLoaded', function() {
+    // Handle print functionality
+    window.addEventListener('beforeprint', function() {
+        // Show print layout
+        document.querySelector('.print-only').style.display = 'block';
+    });
+    
+    window.addEventListener('afterprint', function() {
+        // Hide print layout after printing
+        document.querySelector('.print-only').style.display = 'none';
+    });
+});
+</script>
+
+{% endblock %}

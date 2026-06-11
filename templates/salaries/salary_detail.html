@@ -1,0 +1,177 @@
+{% extends 'base.html' %}
+{% load i18n %}
+{% load l10n %}
+{% load number_filters %}
+
+{% block title %}{% if LANGUAGE_CODE == 'ar' %}تفاصيل الراتب{% else %}{% trans "Salary Details" %}{% endif %} - HRMS{% endblock %}
+
+{% block content %}
+<div class="row mb-4">
+    <div class="col-md-8">
+        <h2 class="{% if LANGUAGE_CODE == 'ar' %}text-end{% else %}text-start{% endif %}">
+            {% if LANGUAGE_CODE == 'ar' %}تفاصيل الراتب{% else %}{% trans "Salary Details" %}{% endif %}
+        </h2>
+    </div>
+    <div class="col-md-4 {% if LANGUAGE_CODE == 'ar' %}text-start{% else %}text-end{% endif %}">
+        <a href="{% url 'salaries:salary_edit' salary.pk %}" class="btn btn-warning">
+            <i class="fas fa-edit me-2"></i>
+            {% if LANGUAGE_CODE == 'ar' %}تعديل{% else %}{% trans "Edit" %}{% endif %}
+        </a>
+        <a href="{% url 'salaries:salary_list' %}" class="btn btn-secondary">
+            <i class="fas fa-arrow-{% if LANGUAGE_CODE == 'ar' %}right{% else %}left{% endif %} me-2"></i>
+            {% if LANGUAGE_CODE == 'ar' %}العودة{% else %}{% trans "Back" %}{% endif %}
+        </a>
+    </div>
+</div>
+
+<div class="row">
+    <!-- Employee Info -->
+    <div class="col-md-4">
+        <div class="card mb-4">
+            <div class="card-header">
+                <h5 class="mb-0">{% if LANGUAGE_CODE == 'ar' %}معلومات الموظف{% else %}{% trans "Employee Information" %}{% endif %}</h5>
+            </div>
+            <div class="card-body">
+                <p><strong>{% if LANGUAGE_CODE == 'ar' %}الاسم{% else %}{% trans "Name" %}{% endif %}:</strong>
+                    {% if LANGUAGE_CODE == 'ar' %}
+                        {{ salary.employee.get_full_name_ar|default:"-" }}
+                    {% else %}
+                        {{ salary.employee.get_full_name_en|default:"-" }}
+                    {% endif %}
+                </p>
+                <p><strong>{% if LANGUAGE_CODE == 'ar' %}رقم الموظف{% else %}{% trans "Employee ID" %}{% endif %}:</strong> {{ salary.employee.employee_id }}</p>
+                <p><strong>{% if LANGUAGE_CODE == 'ar' %}القسم{% else %}{% trans "Department" %}{% endif %}:</strong>
+                    {% if salary.employee.department %}
+                        {% if LANGUAGE_CODE == 'ar' %}{{ salary.employee.department.name_ar }}{% else %}{{ salary.employee.department.name_en }}{% endif %}
+                    {% else %}
+                        -
+                    {% endif %}
+                </p>
+                <p><strong>{% if LANGUAGE_CODE == 'ar' %}المسمى الوظيفي{% else %}{% trans "Job Title" %}{% endif %}:</strong>
+                    {% if salary.employee.job_title %}
+                        {% if LANGUAGE_CODE == 'ar' %}{{ salary.employee.job_title.name_ar }}{% else %}{{ salary.employee.job_title.name_en }}{% endif %}
+                    {% else %}
+                        -
+                    {% endif %}
+                </p>
+            </div>
+        </div>
+    </div>
+    
+    <!-- Salary Details -->
+    <div class="col-md-8">
+        <!-- Period -->
+        <div class="card mb-4">
+            <div class="card-header">
+                <h5 class="mb-0">{% if LANGUAGE_CODE == 'ar' %}فترة الراتب{% else %}{% trans "Salary Period" %}{% endif %}</h5>
+            </div>
+            <div class="card-body">
+                <div class="row">
+                    <div class="col-md-6 {% if LANGUAGE_CODE == 'ar' %}text-end{% endif %}">
+                        <p><strong>{% if LANGUAGE_CODE == 'ar' %}من تاريخ{% else %}{% trans "From Date" %}{% endif %}:</strong>
+                            <span dir="ltr">{{ salary.from_date|date:"d F Y" }}</span>
+                        </p>
+                    </div>
+                    <div class="col-md-6 {% if LANGUAGE_CODE == 'ar' %}text-end{% endif %}">
+                        <p><strong>{% if LANGUAGE_CODE == 'ar' %}إلى تاريخ{% else %}{% trans "To Date" %}{% endif %}:</strong>
+                            <span dir="ltr">{{ salary.to_date|date:"d F Y" }}</span>
+                        </p>
+                    </div>
+                </div>
+            </div>
+        </div>
+        
+        <!-- Earnings -->
+        <div class="card mb-4">
+            <div class="card-header bg-success text-white">
+                <h5 class="mb-0"><i class="fas fa-plus-circle me-2"></i>{% if LANGUAGE_CODE == 'ar' %}الإيرادات{% else %}{% trans "Earnings" %}{% endif %}</h5>
+            </div>
+            <div class="card-body">
+                <div class="row">
+                    <div class="col-md-6 {% if LANGUAGE_CODE == 'ar' %}text-end{% endif %}">
+                        <p><strong>{% if LANGUAGE_CODE == 'ar' %}الراتب الأساسي{% else %}{% trans "Basic Salary" %}{% endif %}:</strong> <span dir="ltr">{{ salary.basic_salary|dot_format:2 }}</span></p>
+                    </div>
+                    <div class="col-md-6 {% if LANGUAGE_CODE == 'ar' %}text-end{% endif %}">
+                        <p><strong>{% if LANGUAGE_CODE == 'ar' %}بدل السكن{% else %}{% trans "House Allowance" %}{% endif %}:</strong> <span dir="ltr">{{ salary.house_allowance|dot_format:2 }}</span></p>
+                    </div>
+                    <div class="col-md-6 {% if LANGUAGE_CODE == 'ar' %}text-end{% endif %}">
+                        <p><strong>{% if LANGUAGE_CODE == 'ar' %}بدل النقل{% else %}{% trans "Transport Allowance" %}{% endif %}:</strong> <span dir="ltr">{{ salary.transport_allowance|dot_format:2 }}</span></p>
+                    </div>
+                    <div class="col-md-6 {% if LANGUAGE_CODE == 'ar' %}text-end{% endif %}">
+                        <p><strong>{% if LANGUAGE_CODE == 'ar' %}البدلات الأخرى{% else %}{% trans "Other Allowances" %}{% endif %}:</strong> <span dir="ltr">{{ salary.other_allowances|dot_format:2 }}</span></p>
+                    </div>
+                </div>
+                <hr>
+                <div class="row">
+                    <div class="col-md-6 {% if LANGUAGE_CODE == 'ar' %}text-end{% endif %}">
+                        <p><strong>{% if LANGUAGE_CODE == 'ar' %}ساعات العمل الإضافي{% else %}{% trans "Overtime Hours" %}{% endif %}:</strong> <span dir="ltr">{{ salary.overtime_hours|dot_format:2 }}</span></p>
+                    </div>
+                    <div class="col-md-6 {% if LANGUAGE_CODE == 'ar' %}text-end{% endif %}">
+                        <p><strong>{% if LANGUAGE_CODE == 'ar' %}أجر العمل الإضافي{% else %}{% trans "Overtime Pay" %}{% endif %}:</strong> <span dir="ltr">{{ salary.overtime_pay|dot_format:2 }}</span></p>
+                    </div>
+                </div>
+                <hr>
+                <div class="row">
+                    <div class="col-md-12 {% if LANGUAGE_CODE == 'ar' %}text-end{% endif %}">
+                        <h5>{% if LANGUAGE_CODE == 'ar' %}إجمالي الإيرادات{% else %}{% trans "Total Earnings" %}{% endif %}: <span class="text-success" dir="ltr">{{ salary.total_allowances|dot_format:2 }}</span></h5>
+                    </div>
+                </div>
+            </div>
+        </div>
+        
+        <!-- Deductions -->
+        <div class="card mb-4">
+            <div class="card-header bg-danger text-white">
+                <h5 class="mb-0"><i class="fas fa-minus-circle me-2"></i>{% if LANGUAGE_CODE == 'ar' %}الخصومات{% else %}{% trans "Deductions" %}{% endif %}</h5>
+            </div>
+            <div class="card-body">
+                <div class="row">
+                    <div class="col-md-6 {% if LANGUAGE_CODE == 'ar' %}text-end{% endif %}">
+                        <p><strong>{% if LANGUAGE_CODE == 'ar' %}خصم الغياب{% else %}{% trans "Absent Deduction" %}{% endif %}:</strong> <span dir="ltr">{{ salary.absent_deductions|dot_format:2 }}</span></p>
+                    </div>
+                    <div class="col-md-6 {% if LANGUAGE_CODE == 'ar' %}text-end{% endif %}">
+                        <p><strong>{% if LANGUAGE_CODE == 'ar' %}خصم نصف اليوم{% else %}{% trans "Half Day Deduction" %}{% endif %}:</strong> <span dir="ltr">{{ salary.half_day_deductions|dot_format:2 }}</span></p>
+                    </div>
+                    <div class="col-md-6 {% if LANGUAGE_CODE == 'ar' %}text-end{% endif %}">
+                        <p><strong>{% if LANGUAGE_CODE == 'ar' %}خصم التأخير{% else %}{% trans "Late Deduction" %}{% endif %}:</strong> <span dir="ltr">{{ salary.late_deductions|dot_format:2 }}</span></p>
+                    </div>
+                    <div class="col-md-6 {% if LANGUAGE_CODE == 'ar' %}text-end{% endif %}">
+                        <p><strong>{% if LANGUAGE_CODE == 'ar' %}خصم المغادرة المبكرة{% else %}{% trans "Early Left Deduction" %}{% endif %}:</strong> <span dir="ltr">{{ salary.early_leave_deductions|dot_format:2 }}</span></p>
+                    </div>
+                    <div class="col-md-12 {% if LANGUAGE_CODE == 'ar' %}text-end{% endif %}">
+                        <p><strong>{% if LANGUAGE_CODE == 'ar' %}خصومات أخرى{% else %}{% trans "Other Deductions" %}{% endif %}:</strong> <span dir="ltr">{{ salary.deductions|dot_format:2 }}</span></p>
+                    </div>
+                </div>
+                <hr>
+                <div class="row">
+                    <div class="col-md-12 {% if LANGUAGE_CODE == 'ar' %}text-end{% endif %}">
+                        <h5>{% if LANGUAGE_CODE == 'ar' %}إجمالي الخصومات{% else %}{% trans "Total Deductions" %}{% endif %}: <span class="text-danger" dir="ltr">{{ salary.total_deductions|dot_format:2 }}</span></h5>
+                    </div>
+                </div>
+            </div>
+        </div>
+        
+        <!-- Net Salary -->
+        <div class="card mb-4">
+            <div class="card-header bg-primary text-white">
+                <h5 class="mb-0"><i class="fas fa-money-bill-wave me-2"></i>{% if LANGUAGE_CODE == 'ar' %}الراتب الصافي{% else %}{% trans "Net Salary" %}{% endif %}</h5>
+            </div>
+            <div class="card-body text-center">
+                <h2 class="text-primary" dir="ltr">{{ salary.net_salary|dot_format:2 }}</h2>
+            </div>
+        </div>
+        
+        <!-- Notes -->
+        {% if salary.notes %}
+        <div class="card mb-4">
+            <div class="card-header">
+                <h5 class="mb-0">{% if LANGUAGE_CODE == 'ar' %}ملاحظات{% else %}{% trans "Notes" %}{% endif %}</h5>
+            </div>
+            <div class="card-body">
+                <p>{{ salary.notes }}</p>
+            </div>
+        </div>
+        {% endif %}
+    </div>
+</div>
+{% endblock %}

@@ -1,0 +1,572 @@
+<!DOCTYPE html>
+{% load i18n attendance_tags %}
+{% load static %}
+<html lang="{% if LANGUAGE_CODE == 'ar' %}ar{% else %}en{% endif %}" dir="{% if LANGUAGE_CODE == 'ar' %}rtl{% else %}ltr{% endif %}">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Attendance Report</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background-color: #f5f5f5;
+            padding: 20px;
+            line-height: 1.6;
+            color: #333;
+        }
+
+        html[dir='rtl'] body {
+            direction: rtl;
+        }
+
+        html[dir='rtl'] .text-right {
+            text-align: left;
+        }
+
+        html[dir='rtl'] .back-button {
+            margin-left: 0;
+            margin-right: 10px;
+        }
+
+        .container {
+            background-color: white;
+            max-width: 1000px;
+            margin: 0 auto;
+            padding: 40px;
+            box-shadow: 0 2px 10px rgba(0,0,0,0.1);
+        }
+
+        /* Report Header */
+        .report-header {
+            text-align: center;
+            border-bottom: 3px solid #2c3e50;
+            padding-bottom: 20px;
+            margin-bottom: 30px;
+        }
+
+        .logo-section {
+            margin-bottom: 15px;
+        }
+
+        .logo-section img {
+            height: 60px;
+            width: auto;
+            object-fit: contain;
+        }
+
+        .company-name {
+            font-size: 24px;
+            font-weight: bold;
+            color: #2c3e50;
+            margin-bottom: 5px;
+        }
+
+        .report-title {
+            font-size: 20px;
+            color: #34495e;
+            font-weight: 600;
+            margin-bottom: 15px;
+        }
+
+        .report-date {
+            font-size: 13px;
+            color: #7f8c8d;
+            margin-top: 10px;
+        }
+
+        /* Employee Info Section */
+        .employee-info {
+            background-color: #ecf0f1;
+            padding: 15px;
+            border-radius: 5px;
+            margin-bottom: 30px;
+            border-left: 4px solid #3498db;
+        }
+
+        .info-grid {
+            display: grid;
+            grid-template-columns: 1fr 1fr 1fr 1fr;
+            gap: 15px;
+        }
+
+        .info-item {
+            margin-bottom: 5px;
+        }
+
+        .info-label {
+            font-weight: 600;
+            color: #2c3e50;
+            font-size: 11px;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+            margin-bottom: 2px;
+        }
+
+        .info-value {
+            font-size: 13px;
+            color: #34495e;
+        }
+
+        /* Summary Cards */
+        .summary-section {
+            margin-bottom: 30px;
+        }
+
+        .summary-title {
+            font-size: 16px;
+            font-weight: bold;
+            color: #2c3e50;
+            margin-bottom: 15px;
+            padding-bottom: 10px;
+            border-bottom: 2px solid #3498db;
+        }
+
+        .cards-grid {
+            display: grid;
+            grid-template-columns: repeat(6, 1fr);
+            gap: 15px;
+            margin-bottom: 30px;
+        }
+
+        .card {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            padding: 20px;
+            border-radius: 5px;
+            text-align: center;
+            box-shadow: 0 2px 5px rgba(0,0,0,0.1);
+            -webkit-print-color-adjust: exact;
+            print-color-adjust: exact;
+        }
+
+        .card.present {
+            background: linear-gradient(135deg, #11998e 0%, #38ef7d 100%);
+        }
+
+        .card.absent {
+            background: linear-gradient(135deg, #eb3349 0%, #f45c43 100%);
+        }
+
+        .card.half-day {
+            background: linear-gradient(135deg, #f5af19 0%, #f12711 100%);
+        }
+
+        .card.late {
+            background: linear-gradient(135deg, #fa709a 0%, #fee140 100%);
+        }
+
+        .card.overtime {
+            background: linear-gradient(135deg, #16a085 0%, #2ecc71 100%);
+        }
+
+        .card-value {
+            font-size: 28px;
+            font-weight: bold;
+            margin-bottom: 5px;
+        }
+
+        .card-label {
+            font-size: 12px;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+            opacity: 0.9;
+        }
+
+        /* Attendance Table */
+        .table-section {
+            margin-bottom: 30px;
+        }
+
+        .table-title {
+            font-size: 16px;
+            font-weight: bold;
+            color: #2c3e50;
+            margin-bottom: 15px;
+            padding-bottom: 10px;
+            border-bottom: 2px solid #3498db;
+        }
+
+        table {
+            width: 100%;
+            border-collapse: collapse;
+            margin-bottom: 20px;
+        }
+
+        thead {
+            background-color: #34495e;
+            color: white;
+        }
+
+        th {
+            padding: 12px 8px;
+            text-align: left;
+            font-size: 13px;
+            font-weight: 600;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+            border: 1px solid #2c3e50;
+        }
+
+        td {
+            padding: 10px 8px;
+            border: 1px solid #ecf0f1;
+            font-size: 12px;
+        }
+
+        tbody tr:nth-child(even) {
+            background-color: #f9f9f9;
+        }
+
+        tbody tr:hover {
+            background-color: #f0f8ff;
+        }
+
+        /* Status Badges */
+        .badge {
+            display: inline-block;
+            padding: 4px 8px;
+            border-radius: 3px;
+            font-size: 11px;
+            font-weight: 600;
+            text-align: center;
+            min-width: 60px;
+        }
+
+        .badge.present {
+            background-color: #d4edda;
+            color: #155724;
+        }
+
+        .badge.absent {
+            background-color: #f8d7da;
+            color: #721c24;
+        }
+
+        .badge.half-day {
+            background-color: #fff3cd;
+            color: #856404;
+        }
+
+        .badge.leave {
+            background-color: #d1ecf1;
+            color: #0c5460;
+        }
+
+        .badge.holiday {
+            background-color: #cfe2ff;
+            color: #084298;
+        }
+
+        .badge.weekend {
+            background-color: #e2e3e5;
+            color: #383d41;
+        }
+
+        /* Summary Table */
+        .summary-table {
+            margin-top: 20px;
+            background-color: #ecf0f1;
+        }
+
+        .summary-table thead {
+            background-color: #2c3e50;
+        }
+
+        .summary-table tr:nth-child(even) {
+            background-color: #f5f5f5;
+        }
+
+        /* Footer */
+        .report-footer {
+            text-align: center;
+            margin-top: 40px;
+            padding-top: 20px;
+            border-top: 1px solid #ecf0f1;
+            color: #7f8c8d;
+            font-size: 12px;
+        }
+
+        .print-button {
+            display: inline-block;
+            margin-bottom: 20px;
+            padding: 10px 20px;
+            background-color: #3498db;
+            color: white;
+            border: none;
+            border-radius: 5px;
+            cursor: pointer;
+            font-size: 14px;
+            font-weight: 600;
+        }
+
+        .print-button:hover {
+            background-color: #2980b9;
+        }
+
+        .back-button {
+            display: inline-block;
+            margin-left: 10px;
+            padding: 10px 20px;
+            background-color: #95a5a6;
+            color: white;
+            border: none;
+            border-radius: 5px;
+            cursor: pointer;
+            text-decoration: none;
+            font-size: 14px;
+            font-weight: 600;
+        }
+
+        .back-button:hover {
+            background-color: #7f8c8d;
+        }
+
+        /* No data message */
+        .no-data {
+            text-align: center;
+            padding: 40px;
+            background-color: #f9f9f9;
+            border-radius: 5px;
+            color: #7f8c8d;
+        }
+
+        /* Print Styles */
+        @media print {
+            body {
+                background-color: white;
+                padding: 0;
+            }
+
+            .container {
+                box-shadow: none;
+                max-width: 100%;
+                padding: 20px;
+            }
+
+            .logo-section img {
+                height: 50px;
+            }
+
+            .print-button,
+            .back-button {
+                display: none;
+            }
+
+            .card,
+            .card.present,
+            .card.absent,
+            .card.half-day,
+            .card.late,
+            .card.overtime {
+                -webkit-print-color-adjust: exact;
+                print-color-adjust: exact;
+                color-adjust: exact;
+            }
+
+            @page {
+                size: A4;
+                margin: 10mm;
+            }
+
+            table {
+                page-break-inside: auto;
+                break-inside: auto;
+            }
+
+            thead {
+                display: table-header-group;
+            }
+
+            tfoot {
+                display: table-footer-group;
+            }
+
+            tr {
+                page-break-inside: avoid;
+                break-inside: avoid;
+            }
+        }
+
+        /* Alignment utilities */
+        .text-right {
+            text-align: right;
+        }
+
+        .text-center {
+            text-align: center;
+        }
+
+        .font-weight-bold {
+            font-weight: bold;
+        }
+
+        .text-danger {
+            color: #e74c3c;
+        }
+
+        .text-success {
+            color: #27ae60;
+        }
+
+        .text-muted {
+            color: #7f8c8d;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <!-- Report Header -->
+        <div class="report-header">
+            <div class="logo-section">
+                <img src="{% static 'logo.svg' %}" alt="Company Logo">
+            </div>
+            <div class="company-name">{% if LANGUAGE_CODE == 'ar' %}نظام إدارة الموارد البشرية - تقرير الحضور{% else %}HRMS - Attendance Report{% endif %}</div>
+            <div class="report-title">{% if LANGUAGE_CODE == 'ar' %}سجل حضور الموظف{% else %}Employee Attendance Record{% endif %}</div>
+            {% if summary_data %}
+            <div class="report-date">
+                {% if LANGUAGE_CODE == 'ar' %}فترة التقرير:{% else %}Report Period:{% endif %} {{ summary_data.period }}<br>
+                {% if LANGUAGE_CODE == 'ar' %}تاريخ الإنشاء:{% else %}Generated:{% endif %} {% now " d/m/Y H:i" %}
+            </div>
+            {% endif %}
+        </div>
+
+        <!-- Print Controls -->
+        <div style="text-align: center; margin-bottom: 20px;">
+            <button class="print-button" onclick="window.print()">
+                <i class="fas fa-print"></i> {% if LANGUAGE_CODE == 'ar' %}طباعة التقرير{% else %}Print Report{% endif %}
+            </button>
+            <a href="{% url 'attendance:attendance_list' %}{% if request.GET.employee %}?employee={{ request.GET.employee }}{% if request.GET.month %}&month={{ request.GET.month }}{% endif %}{% if request.GET.year %}&year={{ request.GET.year }}{% endif %}{% endif %}" class="back-button">
+                {% if LANGUAGE_CODE == 'ar' %}العودة إلى الحضور →{% else %}← Back to Attendance{% endif %}
+            </a>
+        </div>
+
+        {% if summary_data %}
+        <!-- Employee Information -->
+        <div class="employee-info">
+            <div class="info-grid">
+                <div class="info-item">
+                    <div class="info-label">{% if LANGUAGE_CODE == 'ar' %}رقم الموظف{% else %}Employee ID{% endif %}</div>
+                    <div class="info-value">{{ summary_data.employee_id }}</div>
+                </div>
+                <div class="info-item">
+                    <div class="info-label">{% if LANGUAGE_CODE == 'ar' %}الاسم الكامل{% else %}Full Name{% endif %}</div>
+                    <div class="info-value">{{ summary_data.employee_name }}</div>
+                </div>
+                <div class="info-item">
+                    <div class="info-label">{% if LANGUAGE_CODE == 'ar' %}القسم{% else %}Department{% endif %}</div>
+                    <div class="info-value">{{ summary_data.department }}</div>
+                </div>
+                <div class="info-item">
+                    <div class="info-label">{% if LANGUAGE_CODE == 'ar' %}المسمى الوظيفي{% else %}Job Title{% endif %}</div>
+                    <div class="info-value">{{ summary_data.job_title }}</div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Summary Cards -->
+        <div class="summary-section">
+            <div class="summary-title">{% if LANGUAGE_CODE == 'ar' %}ملخص الحضور{% else %}Attendance Summary{% endif %}</div>
+            <div class="cards-grid">
+                <div class="card present">
+                    <div class="card-value">{{ summary_data.present_days }}</div>
+                    <div class="card-label">{% if LANGUAGE_CODE == 'ar' %}أيام الحضور{% else %}Present Days{% endif %}</div>
+                </div>
+                <div class="card absent">
+                    <div class="card-value">{{ summary_data.absent_days }}</div>
+                    <div class="card-label">{% if LANGUAGE_CODE == 'ar' %}أيام الغياب{% else %}Absent Days{% endif %}</div>
+                </div>
+                <div class="card half-day">
+                    <div class="card-value">{{ summary_data.half_days }}</div>
+                    <div class="card-label">{% if LANGUAGE_CODE == 'ar' %}أنصاف الأيام{% else %}Half Days{% endif %}</div>
+                </div>
+                <div class="card late">
+                    <div class="card-value">{{ summary_data.late_minutes|format_time_minutes }}</div>
+                    <div class="card-label">{% if LANGUAGE_CODE == 'ar' %}وقت التأخير{% else %}Late Time{% endif %}</div>
+                </div>
+                <div class="card late">
+                    <div class="card-value">{{ summary_data.early_minutes|format_time_minutes }}</div>
+                    <div class="card-label">{% if LANGUAGE_CODE == 'ar' %}وقت المغادرة المبكرة{% else %}Early Left Time{% endif %}</div>
+                </div>
+                <div class="card overtime">
+                    <div class="card-value">{{ summary_data.overtime_hours|format_decimal_hours }}</div>
+                    <div class="card-label">{% if LANGUAGE_CODE == 'ar' %}العمل الإضافي{% else %}Overtime{% endif %}</div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Detailed Attendance Records -->
+        {% if attendances %}
+        <div class="table-section">
+            <div class="table-title">{% if LANGUAGE_CODE == 'ar' %}السجلات اليومية التفصيلية{% else %}Detailed Daily Records{% endif %}</div>
+            <table>
+                <thead>
+                    <tr>
+                        <th style="width: 10%;">{% if LANGUAGE_CODE == 'ar' %}التاريخ{% else %}Date{% endif %}</th>
+                        <th style="width: 8%;">{% if LANGUAGE_CODE == 'ar' %}الحالة{% else %}Status{% endif %}</th>
+                        <th style="width: 8%;">{% if LANGUAGE_CODE == 'ar' %}وقت الدخول{% else %}Check In{% endif %}</th>
+                        <th style="width: 8%;">{% if LANGUAGE_CODE == 'ar' %}وقت الخروج{% else %}Check Out{% endif %}</th>
+                        <th style="width: 8%;">{% if LANGUAGE_CODE == 'ar' %}وقت الدخول (2){% else %}Check In (2){% endif %}</th>
+                        <th style="width: 8%;">{% if LANGUAGE_CODE == 'ar' %}وقت الخروج (2){% else %}Check Out (2){% endif %}</th>
+                        <th style="width: 8%;">{% if LANGUAGE_CODE == 'ar' %}الساعات{% else %}Hours{% endif %}</th>
+                        <th style="width: 10%;">{% if LANGUAGE_CODE == 'ar' %}التأخير{% else %}Late{% endif %}</th>
+                        <th style="width: 10%;">{% if LANGUAGE_CODE == 'ar' %}المغادرة المبكرة{% else %}Early{% endif %}</th>
+                        <th style="width: 10%;">{% if LANGUAGE_CODE == 'ar' %}العمل الإضافي{% else %}Overtime{% endif %}</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for att in attendances %}
+                    <tr>
+                        <td class="font-weight-bold">{{ att.date|date:"d/m/Y" }}</td>
+                        <td>
+                            <span class="badge {% with status=att.effective_status|default:att.status %}{% if status == 'present' %}present{% elif status == 'absent' %}absent{% elif status == 'half_day' %}half-day{% elif status == 'leave' %}leave{% elif status == 'holiday' %}holiday{% elif status == 'weekend' %}weekend{% endif %}{% endwith %}">
+                                {% with status=att.effective_status|default:att.status %}
+                                    {{ status|attendance_status_label }}
+                                {% endwith %}
+                            </span>
+                        </td>
+                        <td>{{ att.check_in_first|time:"H:i"|default:"-" }}</td>
+                        <td>{{ att.check_out_first|time:"H:i"|default:"-" }}</td>
+                        <td>{{ att.check_in_second|time:"H:i"|default:"-" }}</td>
+                        <td>{{ att.check_out_second|time:"H:i"|default:"-" }}</td>
+                        <td class="text-right">{{ att.total_work_hours_display }}</td>
+                        <td class="text-right {% if att.total_late_minutes > 0 %}text-danger font-weight-bold{% endif %}">
+                            {{ att.total_late_time_display }}
+                        </td>
+                        <td class="text-right {% if att.total_early_minutes > 0 %}text-danger font-weight-bold{% endif %}">
+                            {{ att.total_early_time_display }}
+                        </td>
+                        <td class="text-right {% if att.overtime_hours|default:0 > 0 %}text-success font-weight-bold{% endif %}">{{ att.overtime_hours|format_decimal_hours }}</td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+        {% endif %}
+
+        <!-- Footer -->
+        <div class="report-footer">
+            <p>{% if LANGUAGE_CODE == 'ar' %}هذه وثيقة حضور رسمية. للاستفسار، يرجى الاتصال بإدارة الموارد البشرية.{% else %}This is an official attendance record. For inquiries, please contact the Human Resources Department.{% endif %}</p>
+            <p style="margin-top: 10px; font-size: 11px;">{% if LANGUAGE_CODE == 'ar' %}تم إنشاؤه من نظام الموارد البشرية •{% else %}Generated from HRMS System •{% endif %} {{ "now"|date:"Y-m-d H:i" }}</p>
+        </div>
+
+        {% else %}
+        <!-- No Data Message -->
+        <div class="no-data">
+            <h3>{% if LANGUAGE_CODE == 'ar' %}لا توجد بيانات حضور{% else %}No Attendance Data{% endif %}</h3>
+            <p style="margin-top: 15px;">{% if LANGUAGE_CODE == 'ar' %}يرجى اختيار موظف ونطاق تاريخ لإنشاء التقرير.{% else %}Please select an employee and date range to generate a report.{% endif %}</p>
+            <p style="margin-top: 10px;">
+                <a href="{% url 'attendance:attendance_list' %}" class="back-button">
+                    {% if LANGUAGE_CODE == 'ar' %}العودة إلى الحضور →{% else %}← Back to Attendance{% endif %}
+                </a>
+            </p>
+        </div>
+        {% endif %}
+    </div>
+</body>
+</html>

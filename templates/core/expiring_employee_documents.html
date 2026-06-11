@@ -1,0 +1,84 @@
+{% extends 'base.html' %}
+{% load i18n %}
+
+{% block title %}{{ title }} - HRMS{% endblock %}
+
+{% block content %}
+<div class="row mb-4">
+    <div class="col-12">
+        <h2 class="{% if LANGUAGE_CODE == 'ar' %}text-end{% else %}text-start{% endif %}">
+            {% if LANGUAGE_CODE == 'ar' %}المستندات الموظفين المنتهية{% else %}{% trans "Expiring Employee Documents" %}{% endif %}
+        </h2>
+    </div>
+</div>
+
+<div class="row">
+    <div class="col-12">
+        <div class="card">
+            <div class="card-header">
+                <h5 class="mb-0">{% if LANGUAGE_CODE == 'ar' %}المستندات المنتهية أو قريبة الانتهاء{% else %}{% trans "Documents Expiring Soon or Already Expired" %}{% endif %}</h5>
+            </div>
+            <div class="card-body">
+                <div class="table-responsive">
+                    <table class="table table-hover">
+                        <thead>
+                            <tr>
+                                <th>{% if LANGUAGE_CODE == 'ar' %}رقم الموظف{% else %}{% trans "Employee ID" %}{% endif %}</th>
+                                <th>{% if LANGUAGE_CODE == 'ar' %}اسم الموظف{% else %}{% trans "Employee Name" %}{% endif %}</th>
+                                <th>{% if LANGUAGE_CODE == 'ar' %}القسم{% else %}{% trans "Department" %}{% endif %}</th>
+                                <th>{% if LANGUAGE_CODE == 'ar' %}نوع المستند{% else %}{% trans "Document Type" %}{% endif %}</th>
+                                <th>{% if LANGUAGE_CODE == 'ar' %}تاريخ الانتهاء{% else %}{% trans "Expiry Date" %}{% endif %}</th>
+                                <th>{% if LANGUAGE_CODE == 'ar' %}ملاحظات{% else %}{% trans "Remarks" %}{% endif %}</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {% for item in expiring_documents %}
+                            <tr class="{% if item.is_expiring_soon %}table-danger{% endif %}">
+                                <td>{{ item.employee.employee_id }}</td>
+                                <td>
+                                    <a href="{% url 'employees:employee_detail' item.employee.pk %}">
+                                        {% if LANGUAGE_CODE == 'ar' %}
+                                            {{ item.employee.first_name_ar }} {{ item.employee.last_name_ar }}
+                                        {% else %}
+                                            {{ item.employee.first_name_en }} {{ item.employee.last_name_en }}
+                                        {% endif %}
+                                    </a>
+                                </td>
+                                <td>
+                                    {% if item.employee.department %}
+                                        {% if LANGUAGE_CODE == 'ar' %}
+                                            {{ item.employee.department.name_ar }}
+                                        {% else %}
+                                            {{ item.employee.department.name_en }}
+                                        {% endif %}
+                                    {% else %}
+                                        -
+                                    {% endif %}
+                                </td>
+                                <td>{{ item.document_type }}</td>
+                                <td class="{% if item.days_left <= 0 %}text-danger{% endif %}">
+                                    {{ item.expiry_date|date:"d/m/Y" }}
+                                </td>
+                                <td>
+                                    {% if item.days_left < 0 %}
+                                        {% if LANGUAGE_CODE == 'ar' %}منتهية منذ {{ item.elapsed_days }} أيام{% else %}{% trans "Expired" %} {{ item.elapsed_days }} {% trans "days ago" %}{% endif %}
+                                    {% else %}
+                                        {% if LANGUAGE_CODE == 'ar' %}باقي {{ item.days_left }} أيام{% else %} {{ item.days_left }} {% trans "days left" %}{% endif %}
+                                    {% endif %}
+                                </td>
+                            </tr>
+                            {% empty %}
+                            <tr>
+                                <td colspan="6" class="text-center text-muted">
+                                    {% if LANGUAGE_CODE == 'ar' %}لا توجد مستندات موظفين منتهية قريباً أو بالفعل منتهية{% else %}{% trans "No expiring employee documents" %}{% endif %}
+                                </td>
+                            </tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
